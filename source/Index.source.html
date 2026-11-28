@@ -10436,7 +10436,14 @@ html:not(.desktop-site-mode){touch-action:pan-x pan-y}
 .ak-swvc{position:absolute;right:12px;top:-14px;z-index:7;display:flex;align-items:center;gap:6px;background:#141B33;color:#fff;border-radius:99px;padding:4px 11px 4px 4px;font:800 11px Inter,system-ui,sans-serif;cursor:pointer;animation:akSwIn .3s cubic-bezier(.2,.8,.2,1)}@keyframes akSwIn{from{opacity:0;transform:translateY(6px) scale(.9)}}
 .ak-swva{width:22px;height:22px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1.5px #E2B874;display:grid;place-items:center;background:#203C8E}.ak-swva img,.ak-swva svg{width:100%;height:100%;object-fit:cover}
 .ak-swvw{display:flex;align-items:center;gap:2px;height:14px}.ak-swvw b{width:2.5px;border-radius:2px;background:#E2B874;animation:akSwWv .6s ease-in-out infinite alternate}.ak-swvw b:nth-child(2){animation-delay:.1s}.ak-swvw b:nth-child(3){animation-delay:.2s}.ak-swvw b:nth-child(4){animation-delay:.3s}.ak-swvw b:nth-child(5){animation-delay:.15s}
-.ak-swvc.w .ak-swvw b{animation:none;height:3px;opacity:.6}@keyframes akSwWv{from{height:3px}to{height:13px}}
+.ak-swvc.w .ak-swvw b{animation:none;height:3px;opacity:.6}
+/* v762 the owner's picks: the frame is a turning aurora edge (blue, violet, pink, aqua) with a soft glow; the chip is an Aurora pill (flowing colours, white bars) */
+.ak-swvf{background:conic-gradient(from var(--aksa,0deg),#5b8cff,#a66cff,#ff8fc7,#3fe0d0,#5b8cff)!important;filter:drop-shadow(0 0 8px rgba(122,120,255,.55))}
+.ak-swv{box-shadow:0 0 22px rgba(122,120,255,.35)!important}
+.ak-swvc{background:linear-gradient(110deg,#5b8cff,#a66cff,#ff8fc7,#5b8cff)!important;background-size:300% 100%!important;animation:akSwIn .3s cubic-bezier(.2,.8,.2,1),akSwFlow 4s linear infinite!important;box-shadow:0 8px 20px rgba(122,100,255,.35);font-size:12px!important;padding:4px 12px 4px 4px!important}
+@keyframes akSwFlow{to{background-position:300% 0}}
+.ak-swvc .ak-swva{box-shadow:0 0 0 2px rgba(255,255,255,.85)!important}.ak-swvc .ak-swvw b{background:#fff!important}
+@keyframes akSwWv{from{height:3px}to{height:13px}}
 .ak-swm{position:fixed;z-index:2147480300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#fff;overflow:hidden;background:radial-gradient(circle at 30% 20%,#7AA2FF,#4F7BFF 40%,#8B6CF6 100%);box-shadow:0 10px 26px rgba(79,123,255,.28);opacity:0;transform:translateX(-14px) scale(.96);transition:opacity .26s ease,transform .32s cubic-bezier(.2,.8,.2,1)}
 .ak-swm.on{opacity:1;transform:none}
 .ak-swm.ak-swb{width:auto!important;height:auto!important;padding:12px 16px 10px;border-radius:20px;overflow:visible;flex-direction:row;transform:scale(.6);transform-origin:var(--ax,50%) calc(100% + 8px);transition:opacity .2s ease,transform .28s cubic-bezier(.2,.9,.25,1.2);box-shadow:0 14px 34px rgba(40,50,140,.35)}
@@ -23046,7 +23053,7 @@ function akLiveMsg(m){
  if(c.turnComplete){AKLV.wait=false;AKLV.spoke=false;if(AKLV.aud)AKLV.aud.open=false;if(AKLV.her&&AKLV.aud&&AKLV.aud.start!=null)AKLV.pend=true;else akLiveTurn()}}
 function akLiveMute(){AKLV.mute=!AKLV.mute;const b=document.getElementById('aklvMu');if(b){b.classList.toggle('off',AKLV.mute);b.setAttribute('aria-label',AKLV.mute?'Turn the mic on':'Mute the mic')}
  if(AKLV.stream)AKLV.stream.getAudioTracks().forEach(t=>t.enabled=!AKLV.mute);AKLV.st='';akLiveTick()}
-function akLiveClean(){AKLV.closed=true;akLiveRing(false);akCallNative(false);clearInterval(AKLV.tick);akLiveStop();try{AKLV.node&&AKLV.node.disconnect();AKLV.src&&AKLV.src.disconnect()}catch(e){}
+function akLiveClean(){AKLV.closed=true;try{if(AKSWV.el&&!AKSWV.au)akSwSpeakOff()}catch(e){}akLiveRing(false);akCallNative(false);clearInterval(AKLV.tick);akLiveStop();try{AKLV.node&&AKLV.node.disconnect();AKLV.src&&AKLV.src.disconnect()}catch(e){}
  try{AKLV.ws&&AKLV.ws.close(1000)}catch(e){}AKLV.ws=null;if(AKLV.stream)AKLV.stream.getTracks().forEach(t=>t.stop());AKLV.stream=null;try{AKLV.ctx&&AKLV.ctx.close()}catch(e){}AKLV.ctx=null;try{AKLV.mctx&&AKLV.mctx.close()}catch(e){}AKLV.mctx=null;
  akLiveTurn();const t=AKLV.turns||[];AKLV.turns=[];const t0=AKLV.t0;AKLV.t0=0;
  if(t.length){const fb=t.findIndex(x=>x[0]==='b');t.forEach(([w,x],i)=>AK.msgs.push(w==='u'?{w:'u',html:`<span dir="auto">${akEsc(x)}</span>`,nw:1}:{w:'h',html:`${i===fb?'<p class="aklv-log">🎙 Voice chat</p>':''}<p dir="auto">${akEsc(x)}</p>`,cls:'',nw:1}));
@@ -23478,7 +23485,9 @@ function akPyCtx(){try{const ys=pyYears();if(ys===null&&typeof loadMonthExtras==
 function akSwCall(hit){if(AK.blocked)return;const txt=String((hit.el.closest('#chgCard')||hit.el).innerText||'').replace(/\s+/g,' ').trim().slice(0,600);
  const ex=hit.extra?String(hit.extra()||'').slice(0,1500):'';
  AKLV.topicText=`(The person swiped the "${hit.name}" card on the screen to ask you about it. What the card shows: "${txt}".${ex?' '+ex+'.':''} ${hit.hint} Use get_numbers for any number you need. Greet them in a few words, answer in two or three short sentences, then ask what else they want to know. Speak Egyptian Arabic with an Alexandrian touch.)`;
- akLiveOpen()}
+ akSwMark(hit.el);akLiveOpen()}
+// v762 the swiped card wears her frame and chip for as long as the call lasts
+function akSwMark(el){akSwSpeakOff();AKSWV.el=el;if(getComputedStyle(el).position==='static')el.style.position='relative';el.classList.add('ak-swv');const f=document.createElement('i');f.className='ak-swvf';el.appendChild(f);const c=document.createElement('span');c.className='ak-swvc';c.innerHTML=`<span class="ak-swva">${akAvIn()}</span>Alexandra<span class="ak-swvw"><b></b><b></b><b></b><b></b><b></b></span>`;el.appendChild(c);c.onclick=e=>{e.stopPropagation();try{akLiveEnd()}catch(_){}akSwSpeakOff()}}
 (function(){let st=null;const TH=70;
  document.addEventListener('pointerdown',e=>{if(e.button&&e.button!==0)return;if(document.getElementById('akLive')||document.getElementById('aksBox'))return;
   const hit=akSwFind(e.target);if(!hit||e.target.closest('input,select,textarea'))return;st={hit,x:e.clientX,y:e.clientY,go:false,dx:0,id:e.pointerId}},{passive:true});
