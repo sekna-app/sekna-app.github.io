@@ -11005,6 +11005,11 @@ body .sk-drawer #accountCurrent b{color:#0d1b4c}
 .pl-sw img{width:26px;height:26px;border-radius:50%;opacity:.38;filter:grayscale(1)}
 .pl-sw .on img{opacity:1;filter:none}
 .pl-sw .on{box-shadow:0 0 0 2px #fff,0 0 0 4px #0d1b4c;cursor:default}
+.nf-dd{position:relative;margin:0 0 10px}.nf-ddb{display:flex;align-items:center;gap:8px;width:100%;background:#fff;border:1.5px solid #e6e9f2;border-radius:12px;padding:9px 12px;font:800 13px Inter,system-ui,sans-serif;color:#141b33;cursor:pointer}.nf-ddb em{margin-left:auto;font-style:normal;color:#6b7385;font-weight:800}
+.nf-ddm{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;background:#fff;border-radius:14px;box-shadow:0 14px 34px rgba(20,30,70,.18);padding:6px;display:grid;gap:2px;animation:nfDd .18s ease-out}@keyframes nfDd{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.nf-ddm button{display:flex;align-items:center;gap:8px;border:0;background:none;padding:9px 10px;border-radius:10px;font:800 13px Inter,system-ui,sans-serif;color:#141b33;cursor:pointer;text-align:left}.nf-ddm button.on,.nf-ddm button:hover{background:#f4f6fb}.nf-ddm button i{margin-left:auto;font-style:normal;font-size:11px;color:#6b7385}
+.nf-pl{width:18px;height:18px;border-radius:50%;object-fit:contain;background:#fff;flex:none}.nf-pl.all{display:inline-block;background:linear-gradient(135deg,#2c4fb8,#a66cff)}
+body.dark-mode .nf-ddb,body.dark-mode .nf-ddm{background:#151a22;border-color:#2a313c;color:#e7ebf3}body.dark-mode .nf-ddm button{color:#e7ebf3}body.dark-mode .nf-ddm button.on,body.dark-mode .nf-ddm button:hover{background:#1c2433}
 </style>
 </head>
 <body>
@@ -15118,21 +15123,28 @@ function nfShort(ms){
  return df===0?localWhen(ms):df===1?'Yesterday':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 }
 function nfFilter(f){NF.filter=f;NF.all=false;nfRender()}
+
+const NF_PL=[['all','All platforms','all'],['ar','Google · AR','g'],['usa','Google · US','g'],['tt','TikTok · US','t']];
+function nfAcc(x){const t=String(x.title||'');if(x.type==='tiktok'||x.account==='tt'||/^TikTok\b/i.test(t))return 'tt';if(x.account==='ar')return 'ar';if(x.account==='usa'||x.account==='us')return 'usa';return ''}
+function nfPl(){if(NF.pl==null){try{NF.pl=localStorage.getItem('sekna_nf_pl')||'all'}catch(e){NF.pl='all'}}return NF.pl}
+function nfPlSet(k){NF.pl=k;NF.dd=false;NF.all=false;try{localStorage.setItem('sekna_nf_pl',k)}catch(e){}nfRender()}
+function nfPlLogo(k){return k==='all'?'<span class="nf-pl all"></span>':`<img class="nf-pl" src="icons/alexandra/logo-${k==='tt'?'tiktok':'google'}.png?v=3" alt="">`}
 function nfRender(){
  const body=document.getElementById('nfBody');if(!body||!document.getElementById('notifsOverlay').classList.contains('open'))return;
  if(NF.list===null){body.innerHTML=NF.err?`<div class="nf-empty"><b>⚠️</b>${esc(NF.err)}</div>`:'<div class="dx-empty"><span class="lab-spin dark"></span>Loading…</div>';return}
  if(!NF.list.length){body.innerHTML='<div class="nf-empty"><b>🔔</b>No notifications yet.</div>';return}
- const f=NF.filter||'all', seen=+(NF.openSeen||0);
- const has=g=>g==='all'||NF.list.some(x=>(NF_GROUP[x.type]||'data')===g);
+ const f=NF.filter||'all', seen=+(NF.openSeen||0), pl=nfPl(), onPl=x=>pl==='all'||nfAcc(x)===pl;
+ const dd=`<div class="nf-dd"><button type="button" class="nf-ddb" aria-expanded="${!!NF.dd}" onclick="NF.dd=!NF.dd;nfRender()">${nfPlLogo(pl)}<b>${(NF_PL.find(x=>x[0]===pl)||NF_PL[0])[1]}</b><em>${NF.list.filter(onPl).length} ▾</em></button>${NF.dd?`<div class="nf-ddm">${NF_PL.map(([k,l])=>`<button type="button" class="${pl===k?'on':''}" onclick="nfPlSet('${k}')">${nfPlLogo(k)}<b>${l}</b><i>${NF.list.filter(x=>k==='all'||nfAcc(x)===k).length}</i></button>`).join('')}</div>`:''}</div>`;
+ const has=g=>g==='all'||NF.list.some(x=>onPl(x)&&(NF_GROUP[x.type]||'data')===g);
  const chips=`<div class="nf-fs">${NF_FILTERS.filter(([k])=>has(k)).map(([k,l])=>`<button type="button" class="${f===k?'on':''}" onclick="nfFilter('${k}')">${l}</button>`).join('')}</div>`;
- const list=NF.list.filter(x=>f==='all'||(NF_GROUP[x.type]||'data')===f), shown=NF.all?list:list.slice(0,20);
+ const list=NF.list.filter(x=>onPl(x)&&(f==='all'||(NF_GROUP[x.type]||'data')===f)), shown=NF.all?list:list.slice(0,20);
  
  const nfDay=ms=>{const d=new Date(ms),t=new Date();const k=x=>x.getFullYear()+'-'+x.getMonth()+'-'+x.getDate();const y=new Date(t);y.setDate(t.getDate()-1);return k(d)===k(t)?'TODAY':k(d)===k(y)?'YESTERDAY':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).toUpperCase()};
  let nfLast='';
  const rows=shown.map(x=>{const dl=nfDay(x.at),hd=dl!==nfLast?`<div class="nf-day">${esc(dl)}</div>`:'';nfLast=dl;return hd+`<button type="button" class="nf-r nf-c-${NF_EDGE[x.type]||'n'}" onclick="nfOpen('${esc(x.id)}')"><span class="nf-ic nf-ln"><svg viewBox="0 0 24 24" aria-hidden="true">${NF_SVG[NF_KIND[x.type]||'bell']}</svg><i></i></span>
    <span class="nf-tx"><b>${esc(x.title)}${x.account&&!/ (AR|USA)$| · (AR|USA)$/.test(x.title)?` <em>${x.account==='ar'?'AR':'USA'}</em>`:''}</b><span>${esc(x.body||'')}</span></span>
    <em class="nf-t">${esc(nfShort(x.at))}${x.at>seen?'<i></i>':''}</em></button>`}).join('');
- body.innerHTML=chips+(rows?`<div class="nf-box">${rows}</div>`:'<div class="nf-empty">Nothing here.</div>')
+ body.innerHTML=dd+chips+(rows?`<div class="nf-box">${rows}</div>`:'<div class="nf-empty">Nothing here.</div>')
   +(list.length>shown.length?`<button type="button" class="nf-more" onclick="NF.all=true;nfRender()">Older notifications ›</button>`:'');
 }
 function openNotifs(){
