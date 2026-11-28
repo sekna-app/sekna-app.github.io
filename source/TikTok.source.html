@@ -14224,6 +14224,17 @@ function renderMtdSparklines(m){
 
 // K2: under each small card the plan number, under the icon the % of the plan (CTR: vs last year).
 // v206 month list: the % of plan as a coloured pill (colour from the tile's status) and "of <plan>" under the bar
+// v756 Monthly Progress: double-tap the Spend / Conversions / Value card to see what is left to the target (the owner's pick: Count).
+// The look stays the same; only the numbers roll to "left" (and the label says so). Double-tap again to go back.
+const OXL={on:false,rows:[],tap:0};
+function oxLeftSet(rows){OXL.rows=rows;if(OXL.on){OXL.on=false;rows.forEach(([id])=>{const l=document.getElementById(id)?.parentElement?.querySelector('.ox-lbl');if(l&&l.dataset.n)l.textContent=l.dataset.n})}}
+function oxLeftFmt(v,m){return m?money(v):fmt(v,0)}
+function oxLeftFlip(){OXL.on=!OXL.on;const D=650,t0=performance.now();
+ OXL.rows.forEach(([id,done,plan,m])=>{const e=document.getElementById(id);if(!e||!plan)return;const a=OXL.on?done:Math.max(0,plan-done),b=OXL.on?Math.max(0,plan-done):done;
+  const l=e.parentElement&&e.parentElement.querySelector('.ox-lbl');if(l){if(!l.dataset.n)l.dataset.n=l.textContent;l.textContent=OXL.on?l.dataset.n+' left':l.dataset.n}
+  const step=t=>{const k=Math.min(1,(t-t0)/D),q=1-Math.pow(1-k,3);e.textContent=oxLeftFmt(a+(b-a)*q,m);if(k<1)requestAnimationFrame(step)};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)e.textContent=oxLeftFmt(b,m);else requestAnimationFrame(step)})}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.ox-tiles');if(!t)return;const n=Date.now();if(n-OXL.tap<350){OXL.tap=0;oxLeftFlip()}else OXL.tap=n});
 function oxHs(id,pc,of){const e=document.getElementById(id);if(!e)return;e.innerHTML=pc?`<em class="ox-pc">${esc(pc)}</em><span class="ox-of">of ${esc(of)}</span>`:'<em class="ox-pc">—</em><span class="ox-of"></span>'}
 function drawKpiPlans(d){
  const x=d.latest||{},dp=((d.dayPlan||[]).find(r=>r.date===x.date)||{}).plan||{},ly=d.yoy&&d.yoy.hasData?d.yoy.ctr:null;
@@ -14273,6 +14284,7 @@ function renderMtd(d){
  const rows=d.dayPlan||[],live=rows.filter(r=>r.actual),sum=(a,f)=>a.reduce((t,r)=>t+(Number(f(r))||0),0);
  const cA=sum(live,r=>r.actual.conversions),cP=sum(rows,r=>r.plan&&r.plan.conversions),cE=sum(live,r=>r.plan&&r.plan.conversions);
  text('mtdConv',fmt(cA,0));oxHs('mtdConvPlan',cP?percent(cA/cP):'',cP?fmt(cP,0):'');setProgress('mtdConvBar',cP?cA/cP:0);
+ oxLeftSet([['mtdSpend',+m.actualSpend||0,+m.planSpend||0,1],['mtdConv',cA,cP,0],['mtdRevenue',+m.actualValue||0,+m.planValue||0,1]]);
  const ct=document.getElementById('mtdConvTick');if(ct){ct.style.display=cP?'':'none';if(cP)ct.style.left=Math.min(100,cE/cP*100)+'%'}
  const kA=sum(live,r=>r.actual.clicks),kP=sum(rows,r=>r.plan&&r.plan.clicks),kE=sum(live,r=>r.plan&&r.plan.clicks);
  // Clicks sit in the list with the other figures; ROAS is the line under them.
