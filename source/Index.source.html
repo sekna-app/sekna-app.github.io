@@ -23444,29 +23444,34 @@ async function akLiveSearch(a){const q=String(a.query||'').trim();if(!q)return {
 /* v610 swipe a card to the right to call Alexandra about it: the card slides, her face and a green call pill come in
  * from the left, and the call opens with what the card shows and the question that fits the section. */
 const AKSW=[
+ ['section.yoy','Same Hijri day last year (and every past year)','Talk about today against the same Hijri day in every past year (listed below): which year was best, how today compares, and why. Ask what else they want to know.',()=>akPyCtx()],
+ ['#cpBody .cp-c3','Campaign Performance (one campaign)','Talk about this campaign: spend, conversions, value and ROAS in the chosen period, how it compares with the account, and what to do with it.'],
+ ['#mxBody .mr3-grid','Reports Studio (the month: spend, conversions, revenue, ROAS)','Talk about this month as a whole: the four figures together against the usual level, and every campaign type this month (use get_numbers for the types). Then answer any question about one of them.'],
+ ['#mxBody .mxd-board,#mxBody .mxd-say','Reports Studio compare (which month is better)','Say which month is better and where it wins: revenue, ROAS, conversions and the other figures, with the points, and why. Then ask what else they want to know.'],
  ['#chgPanel .chg-top,#chgPanel .chg-cmp','Did it work? (a campaign type change)','Say whether the change worked: compare after with before (ROAS, value, conversions, CPA), say if it is still early, and give one clear recommendation.'],
- ['#pyBody .py-c2','Same Hijri day, past years','Compare this year with that year for the same Hijri day: was the spend sensible, what did we raise, what was different.'],
  ['#overviewPanel .sx-hero','Month at a Glance','Are we on pace for this month? At this pace, what will we spend and raise by the end of the month, and should we speed up or slow down?'],
  ['#channelPanel .mtd-exec .ox-hero,#channelPanel .mtd-exec .ox-tile,#channelPanel .mtd-exec .ox-cl','Month performance','How are we doing so far this month against the plan? If we continue the same way, how much of the target will we reach by the end of the month?'],
  ['#dxBody .dc-card[data-date],#dxBody .ph2,#dxBody .mt','Day by Day (media plan / results)','Talk about this day or this summary: plan vs results, and the same day in past years.'],
  ['#dxBody .lyx-c,#dxBody .lyx-sum','Day by Day vs last year','Compare this with the same day last year: what changed and why.'],
- ['#weeklyStrip .wx-seg,#weeklyDetail','Weekly performance','Talk about this week: plan vs results, how it compares with the other weeks and last year.'],
  ['#channelRows .ccd,#channelRows .cdt-r','Channel delivery (campaign type)','Talk about this campaign type: delivery vs plan, and offer to compare it with another period or another type.'],
  ['#labForecast .fc-hero,#labForecast .fc-acc,#labForecast .fc-card','Lab: forecast, assumptions and years','Is the spend good compared with the pace of past periods? Should we raise or lower it, week by week? If it is the assumptions, suggest better index values. If it is the years, say which year spent the most and which type brought the most.'],
  ['#phBody .phs,#phBody .phr','Plan history / monthly report','Tell the details of this month or this report: plan vs actual, channels, what went well and what did not.'],
  ['#rxFlip','Top & Bottom 5','Ask the person whether they want all the top and bottom items, or something specific; then answer.'],
  ['#stBody .stp-mt','Search terms performance (match type spend split)','Talk about the search terms performance: how the spend splits by match type, the wasted terms, the good ones, and what to do.'],
- ['#mxBody .mr3,#mxPeriodBtn,#mxBody .mxd-r','Reports Studio','Talk about this month (or this change between periods), and ask which period they want to look at.'],
+ ['#mxPeriodBtn,#mxBody .mxd-r','Reports Studio','Talk about this month (or this change between periods), and ask which period they want to look at.'],
  ['#ssBody .ss-r','Seasons calendar','Talk about this season in the past years: spend, value, ROAS, and how to prepare this year.']];
-function akSwFind(t){for(const [sel,name,hint] of AKSW){const el=t.closest&&t.closest(sel);if(el)return {el,name,hint}}return null}
+function akSwFind(t){for(const [sel,name,hint,extra] of AKSW){const el=t.closest&&t.closest(sel);if(el)return {el,name,hint,extra}}return null}
+// v760 the same Hijri day in every past year, for Alexandra (swipe on the Same Hijri Day Last Year card)
+function akPyCtx(){try{const ys=pyYears();if(ys===null&&typeof loadMonthExtras==='function')loadMonthExtras();if(!ys||!ys.length)return '';return 'Same Hijri day by year: '+ys.map(y=>`${y.dk.slice(0,4)} (${y.dk}): spend ${money(y.s.spend)}, value ${money(y.s.value)}, conv ${fmt(y.s.conversions||0,0)}, ROAS ${y.s.roas!=null?fmt(y.s.roas,2)+'x':'—'}`).join('; ')}catch(e){return ''}}
 function akSwCall(hit){if(AK.blocked)return;const txt=String((hit.el.closest('#chgCard')||hit.el).innerText||'').replace(/\s+/g,' ').trim().slice(0,600);
- AKLV.topicText=`(The person swiped the "${hit.name}" card on the screen to ask you about it. What the card shows: "${txt}". ${hit.hint} Use get_numbers for any number you need. Greet them in a few words, answer in two or three short sentences, then ask what else they want to know. Speak Egyptian Arabic with an Alexandrian touch.)`;
+ const ex=hit.extra?String(hit.extra()||'').slice(0,1500):'';
+ AKLV.topicText=`(The person swiped the "${hit.name}" card on the screen to ask you about it. What the card shows: "${txt}".${ex?' '+ex+'.':''} ${hit.hint} Use get_numbers for any number you need. Greet them in a few words, answer in two or three short sentences, then ask what else they want to know. Speak Egyptian Arabic with an Alexandrian touch.)`;
  akLiveOpen()}
 (function(){let st=null;const TH=70;
  document.addEventListener('pointerdown',e=>{if(e.button&&e.button!==0)return;if(document.getElementById('akLive')||document.getElementById('aksBox'))return;
   const hit=akSwFind(e.target);if(!hit||e.target.closest('input,select,textarea'))return;st={hit,x:e.clientX,y:e.clientY,go:false,dx:0,id:e.pointerId}},{passive:true});
  document.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.id)return;const x=e.clientX-st.x,y=e.clientY-st.y;
-  if(!st.go){if(Math.abs(y)>14||x<-10){st=null;return}if(x>16&&x>Math.abs(y)*1.6){st.go=true;document.body.classList.add('ak-swiping');try{getSelection().removeAllRanges()}catch(e){}}else return}
+  if(!st.go){if(Math.abs(y)>14||x<-10){st=null;return}if(x>16&&x>Math.abs(y)*1.6){st.go=true;try{if(st.hit.extra)st.hit.extra()}catch(_){}document.body.classList.add('ak-swiping');try{getSelection().removeAllRanges()}catch(e){}}else return}
   // v758 the owner's pick "Bubble above": the piece only nudges while you pull (nothing beside it moves)
   st.dx=Math.max(0,Math.min(196,x*.92));const el=st.hit.el;el.style.transition='none';el.style.transform=`translateX(${Math.min(36,st.dx*.32).toFixed(1)}px)`;el.classList.toggle('ak-swrdy',st.dx>=TH)},{passive:true});
  const end=()=>{if(!st)return;const s0=st;st=null;document.body.classList.remove('ak-swiping');const el=s0.hit.el;const ok=s0.go&&s0.dx>=TH;el.style.transition='transform .32s cubic-bezier(.2,.8,.2,1)';el.style.transform='';el.classList.remove('ak-swrdy');
