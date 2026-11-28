@@ -14234,7 +14234,8 @@ function oxLeftDress(){const t=document.querySelector('.ox-tiles');if(!t)return;
 function oxLeftFmt(v,m){return m?money(v):fmt(v,0)}
 function oxLeftFlip(){OXL.on=!OXL.on;oxLeftDress();const D=650,t0=performance.now();
  OXL.rows.forEach(([id,done,plan,m])=>{const e=document.getElementById(id);if(!e||!plan)return;
-  if(OXL.on&&plan-done<=0){const l=e.parentElement&&e.parentElement.querySelector('.ox-lbl');if(l){if(!l.dataset.n)l.dataset.n=l.textContent;l.textContent=l.dataset.n+' left'}e.innerHTML='<span class="oxl-hit">✓ Target reached</span>';return}const a=OXL.on?done:Math.max(0,plan-done),b=OXL.on?Math.max(0,plan-done):done;
+  
+  if(OXL.on&&plan-done<=0){const l=e.parentElement&&e.parentElement.querySelector('.ox-lbl');if(l){if(!l.dataset.n)l.dataset.n=l.textContent;l.textContent=l.dataset.n+' over target'}const ov=done-plan;e.innerHTML='<span class="oxl-hit">✓ <span class="oxl-n">+'+oxLeftFmt(0,m)+'</span> over</span>';const n=e.querySelector('.oxl-n');const st=t=>{const k=Math.min(1,(t-t0)/D),q=1-Math.pow(1-k,3);n.textContent='+'+oxLeftFmt(ov*q,m);if(k<1)requestAnimationFrame(st)};if(matchMedia('(prefers-reduced-motion: reduce)').matches)n.textContent='+'+oxLeftFmt(ov,m);else requestAnimationFrame(st);return}const a=OXL.on?done:Math.max(0,plan-done),b=OXL.on?Math.max(0,plan-done):done;
   const l=e.parentElement&&e.parentElement.querySelector('.ox-lbl');if(l){if(!l.dataset.n)l.dataset.n=l.textContent;l.textContent=OXL.on?l.dataset.n+' left':l.dataset.n}
   const step=t=>{const k=Math.min(1,(t-t0)/D),q=1-Math.pow(1-k,3);e.textContent=oxLeftFmt(a+(b-a)*q,m);if(k<1)requestAnimationFrame(step)};
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)e.textContent=oxLeftFmt(b,m);else requestAnimationFrame(step)})}
