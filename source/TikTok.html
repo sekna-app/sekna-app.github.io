@@ -2387,6 +2387,12 @@ window.addEventListener('load',function(){
     .ox-leg i{width:10px;height:10px;border-radius:3px}.ox-leg em{font-style:normal;opacity:.7}
     .ox-leg b{grid-column:2;font-size:16px;color:#fff;direction:ltr;text-align:left}
     .ox-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+    /* v757 Monthly Progress "left" mode: gold frame, LEFT TO TARGET tag, gold labels */
+    .ox-tiles{position:relative}.ox-tiles.oxl-on{box-shadow:0 0 0 2px #e2b874,0 0 0 6px #f6e6c4!important;border-radius:22px;transition:box-shadow .3s}
+    .oxl-tag{position:absolute;top:-11px;left:16px;z-index:2;font:900 10.5px Inter,system-ui,sans-serif;letter-spacing:.12em;color:#fff;background:#9a6d1f;border-radius:99px;padding:4px 10px;opacity:0;transform:translateY(4px);transition:.3s;pointer-events:none}
+    .ox-tiles.oxl-on .oxl-tag{opacity:1;transform:none}.ox-tiles.oxl-on .ox-lbl{color:#9a6d1f!important}
+    .oxl-hit{font-size:15px;font-weight:900;color:#13804f}
+
     .ox-tile{background:#f8f9fc;border-radius:16px;padding:14px;min-width:0}
     .ox-tile>b{display:block;font-size:22px;font-weight:900;margin:4px 0 2px;color:#1d2433;direction:ltr}
     .ox-hs{display:block;font-size:11.5px;color:#6b7385;min-height:28px}.ox-hs b{font-weight:850}
@@ -14214,10 +14220,13 @@ function renderMtdSparklines(m){
 
 
 const OXL={on:false,rows:[],tap:0};
-function oxLeftSet(rows){OXL.rows=rows;if(OXL.on){OXL.on=false;rows.forEach(([id])=>{const l=document.getElementById(id)?.parentElement?.querySelector('.ox-lbl');if(l&&l.dataset.n)l.textContent=l.dataset.n})}}
+function oxLeftSet(rows,dl){OXL.rows=rows;OXL.dl=dl;if(OXL.on){OXL.on=false;oxLeftDress();rows.forEach(([id])=>{const l=document.getElementById(id)?.parentElement?.querySelector('.ox-lbl');if(l&&l.dataset.n)l.textContent=l.dataset.n})}}
+
+function oxLeftDress(){const t=document.querySelector('.ox-tiles');if(!t)return;t.classList.toggle('oxl-on',OXL.on);let g=t.querySelector('.oxl-tag');if(!g){g=document.createElement('span');g.className='oxl-tag';t.prepend(g)}g.textContent='LEFT TO TARGET'+(OXL.dl?' · '+OXL.dl+' DAY'+(OXL.dl===1?'':'S'):'')}
 function oxLeftFmt(v,m){return m?money(v):fmt(v,0)}
-function oxLeftFlip(){OXL.on=!OXL.on;const D=650,t0=performance.now();
- OXL.rows.forEach(([id,done,plan,m])=>{const e=document.getElementById(id);if(!e||!plan)return;const a=OXL.on?done:Math.max(0,plan-done),b=OXL.on?Math.max(0,plan-done):done;
+function oxLeftFlip(){OXL.on=!OXL.on;oxLeftDress();const D=650,t0=performance.now();
+ OXL.rows.forEach(([id,done,plan,m])=>{const e=document.getElementById(id);if(!e||!plan)return;
+  if(OXL.on&&plan-done<=0){const l=e.parentElement&&e.parentElement.querySelector('.ox-lbl');if(l){if(!l.dataset.n)l.dataset.n=l.textContent;l.textContent=l.dataset.n+' left'}e.innerHTML='<span class="oxl-hit">✓ Target reached</span>';return}const a=OXL.on?done:Math.max(0,plan-done),b=OXL.on?Math.max(0,plan-done):done;
   const l=e.parentElement&&e.parentElement.querySelector('.ox-lbl');if(l){if(!l.dataset.n)l.dataset.n=l.textContent;l.textContent=OXL.on?l.dataset.n+' left':l.dataset.n}
   const step=t=>{const k=Math.min(1,(t-t0)/D),q=1-Math.pow(1-k,3);e.textContent=oxLeftFmt(a+(b-a)*q,m);if(k<1)requestAnimationFrame(step)};
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)e.textContent=oxLeftFmt(b,m);else requestAnimationFrame(step)})}
@@ -14271,7 +14280,7 @@ function renderMtd(d){
  const rows=d.dayPlan||[],live=rows.filter(r=>r.actual),sum=(a,f)=>a.reduce((t,r)=>t+(Number(f(r))||0),0);
  const cA=sum(live,r=>r.actual.conversions),cP=sum(rows,r=>r.plan&&r.plan.conversions),cE=sum(live,r=>r.plan&&r.plan.conversions);
  text('mtdConv',fmt(cA,0));oxHs('mtdConvPlan',cP?percent(cA/cP):'',cP?fmt(cP,0):'');setProgress('mtdConvBar',cP?cA/cP:0);
- oxLeftSet([['mtdSpend',+m.actualSpend||0,+m.planSpend||0,1],['mtdConv',cA,cP,0],['mtdRevenue',+m.actualValue||0,+m.planValue||0,1]]);
+ oxLeftSet([['mtdSpend',+m.actualSpend||0,+m.planSpend||0,1],['mtdConv',cA,cP,0],['mtdRevenue',+m.actualValue||0,+m.planValue||0,1]],Math.max(0,(dim||0)-(day||0)));
  const ct=document.getElementById('mtdConvTick');if(ct){ct.style.display=cP?'':'none';if(cP)ct.style.left=Math.min(100,cE/cP*100)+'%'}
  const kA=sum(live,r=>r.actual.clicks),kP=sum(rows,r=>r.plan&&r.plan.clicks),kE=sum(live,r=>r.plan&&r.plan.clicks);
  
