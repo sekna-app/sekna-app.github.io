@@ -12431,18 +12431,19 @@ function akSpot(el,box){if(!el)return false;el.scrollIntoView({block:'center',be
   if(box)box.classList.add('ak-dim');el.classList.add('ak-hit');el.insertAdjacentHTML('beforeend','<span class="ak-ring" aria-hidden="true"></span>');
   setTimeout(()=>{if(box)box.classList.remove('ak-dim')},3400);setTimeout(()=>{el.classList.remove('ak-hit');el.querySelector(':scope>.ak-ring')?.remove()},3800)},500);return true}
 async function akGo(btn){let go=null;try{go=JSON.parse(btn.dataset.go||'')}catch(e){}if(!go)return;
- try{closeAsk()}catch(e){}try{bbCloseAll()}catch(e){}const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ // v791 the chat folds into Alexandra's bubble at the side (tap it to come back), it does not close
+ try{const o=document.getElementById('akBox');if(o&&!o.classList.contains('mini'))akMini()}catch(e){}try{bbCloseAll()}catch(e){}const wait=ms=>new Promise(r=>setTimeout(r,ms));
  const fd=t=>{try{return new Date(t+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}catch(e){return t}};
  if(go.s==='day'){switchDashboardTab('days');let el=null;for(let i=0;i<20&&!el;i++){await wait(150);el=document.querySelector('.dc-card[data-date="'+go.d+'"]')}
-  if(akSpot(el,document.getElementById('daysPanel')||el&&el.parentElement))showSettingsToast('Opened from Alexandra · '+fd(go.d));else showSettingsToast(fd(go.d)+' is not in this month\'s days.');return}
+  if(!akSpot(el,document.getElementById('daysPanel')||el&&el.parentElement))showSettingsToast(fd(go.d)+' is not in this month\'s days.');return}
  if(go.s==='camp'){const acc=CURRENT_ACCOUNT;CPS.per='c';CPS.from=go.f;CPS.to=go.t||go.f;
   let d=null;for(let i=0;i<40;i++){d=(CP[acc]||{}).data;if(d&&d.c)break;if(i===0)try{cpLoad(false)}catch(e){}await wait(150)}
   const ids=d&&d.c?(go.c||[]).map(n=>d.c.findIndex(m=>m[0]===n)).filter(i=>i>=0):[];
   CPS.types=ids.length===1?[d.c[ids[0]][1]]:[];switchDashboardTab('camp');try{renderCamp()}catch(e){}await wait(350);
   const rng=go.f===go.t||!go.t?fd(go.f):fd(go.f)+' – '+fd(go.t);
-  if(!ids.length){window.scrollTo(0,0);showSettingsToast('Opened from Alexandra · Custom '+rng);return}
+  if(!ids.length){window.scrollTo(0,0);return}
   const el=document.querySelector('#cpBody .cp-c3[onclick="cpOpen('+ids[0]+')"]');
-  akSpot(el,document.getElementById('cpBody'));showSettingsToast('Opened from Alexandra · '+(ids.length===1?d.c[ids[0]][0]+' · ':'')+'Custom '+rng)}}
+  akSpot(el,document.getElementById('cpBody'))}}
 function akAnswer(t){const g0=akGoSplit(t);return akAnswer_(g0.text)+akGoBtn(g0.go)}
 function akAnswer_(t){const sm=akSmartSplit(t);t=sm.text;const as=akActSplit(t);t=as.text;const cs=akCardsSplit(t),act=as.act?akActCard(as.act):'';if(cs.cards)return akAnswer0(cs.text)+akCardsHtml(cs.cards)+act+sm.html;return akAnswer0(cs.text)+act+sm.html}
 function akAnswer0(t){
