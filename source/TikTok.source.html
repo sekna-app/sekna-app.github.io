@@ -11101,6 +11101,15 @@ body.dark-mode .ttq-gh{background:#16204A}body.dark-mode .ttq-gh b,body.dark-mod
 .nf-dd{position:relative;margin:0 0 10px}.nf-ddb{display:flex;align-items:center;gap:8px;width:100%;background:#fff;border:1.5px solid #e6e9f2;border-radius:12px;padding:9px 12px;font:800 13px Inter,system-ui,sans-serif;color:#141b33;cursor:pointer}.nf-ddb em{margin-left:auto;font-style:normal;color:#6b7385;font-weight:800}
 .nf-ddm{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;background:#fff;border-radius:14px;box-shadow:0 14px 34px rgba(20,30,70,.18);padding:6px;display:grid;gap:2px;animation:nfDd .18s ease-out}@keyframes nfDd{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .nf-ddm button{display:flex;align-items:center;gap:8px;border:0;background:none;padding:9px 10px;border-radius:10px;font:800 13px Inter,system-ui,sans-serif;color:#141b33;cursor:pointer;text-align:left}.nf-ddm button.on,.nf-ddm button:hover{background:#f4f6fb}.nf-ddm button i{margin-left:auto;font-style:normal;font-size:11px;color:#6b7385}
+/* v773 the owner's picks: account chips navy, type chips gold with a thin line between ("Two colours"); the count shows what is new in red and the total in a small navy badge */
+.nf-fs button.nf-ac.on{background:linear-gradient(135deg,#2c4fb8,#14245e)!important;color:#fff!important;border-color:transparent!important}
+.nf-fs button.nf-ty.on{background:#fdf6e7!important;color:#9a6d1f!important;border:1.5px solid #e2b874!important}
+.nf-sep{flex:none;width:1px;align-self:stretch;margin:6px 2px;background:#dfe3ee}
+.nf-cnt{margin-left:auto;display:flex;align-items:center;gap:7px}.nf-ddb .nf-cnt{font-style:normal}
+.nf-new{display:flex;align-items:center;gap:4px;font:900 11px Inter,system-ui,sans-serif;color:#d0425a}.nf-new i{width:6px;height:6px;border-radius:50%;background:#e0566a;box-shadow:0 0 0 2.5px rgba(224,86,106,.18)}
+.nf-tot{font-style:normal;background:linear-gradient(135deg,#2c4fb8,#14245e);color:#fff;font:900 10.5px Inter,system-ui,sans-serif;border-radius:99px;padding:2px 7px;line-height:1.3}
+.nf-cnt s{text-decoration:none;color:#6b7385;font-size:11px}
+body.dark-mode .nf-sep{background:#2a313c}
 /* v772 the closed button in the owner's pick "Logo orbit": the platform logos stacked */
 .nf-stk{display:flex;align-items:center}.nf-stk .nf-pl{width:24px;height:24px;box-shadow:0 0 0 2px #fff}.nf-stk .nf-pl+.nf-pl{margin-left:-8px}
 .nf-pl{width:18px;height:18px;border-radius:50%;object-fit:contain;background:#fff;flex:none}.nf-pl.all{display:inline-block;background:linear-gradient(135deg,#2c4fb8,#a66cff)}
@@ -14789,7 +14798,7 @@ function renderExtraTab(d){
 let DAY_VIEW='plan', DAY_OPEN='';
 // v192 The same sliding blue pill with a gold shine on every tab group: it follows the button marked .on,
 // and keeps its last place per group so it glides even when the group is drawn again.
-const GSL_SEL=['.idc-f','.act-seg','.sal-view','.ad-when','.lv-seg','.py-seg','#weeklyTabs','.wly-ms','.phr-tabs','.stp-sw2','#monthsPanel .mx-mode','.ss-fs','.tk-views','.tk-weeks','.nf-fs','.st-chips','.st-sort','#campPanel .cp-pbar','#cpSheet .cp-pbar','.chg-seg'];
+const GSL_SEL=['.idc-f','.act-seg','.sal-view','.ad-when','.lv-seg','.py-seg','#weeklyTabs','.wly-ms','.phr-tabs','.stp-sw2','#monthsPanel .mx-mode','.ss-fs','.tk-views','.tk-weeks','.st-chips','.st-sort','#campPanel .cp-pbar','#cpSheet .cp-pbar','.chg-seg'];
 // v212 a filter only slides (and shines) right after a tap on that same filter; any other redraw puts the pill in place without a move
 let GSL_TAP={sel:'',t:0};
 document.addEventListener('pointerdown',e=>{const t=e.target;if(!t||!t.closest)return;const sel=GSL_SEL.find(q=>t.closest(q));if(sel)GSL_TAP={sel,t:Date.now()}},true);
@@ -15281,9 +15290,9 @@ function nfRender(){
  if(NF.list===null){body.innerHTML=NF.err?`<div class="nf-empty"><b>⚠️</b>${esc(NF.err)}</div>`:'<div class="dx-empty"><span class="lab-spin dark"></span>Loading…</div>';return}
  if(!NF.list.length){body.innerHTML='<div class="nf-empty"><b>🔔</b>No notifications yet.</div>';return}
  const f=NF.filter||'all', seen=+(NF.openSeen||0), pl=nfPl(), ac=NF.acc||'all', onPl=x=>(pl==='all'||nfPlOf(x)===pl)&&(ac==='all'||(ac==='ar'?nfAcc(x)==='ar':['usa','tt'].includes(nfAcc(x))));
- const dd=`<div class="nf-dd"><button type="button" class="nf-ddb" aria-expanded="${!!NF.dd}" onclick="NF.dd=!NF.dd;nfRender()"><span class="nf-stk">${pl==='all'?nfPlLogo('google')+nfPlLogo('tiktok'):nfPlLogo(pl)}</span><b>${(NF_PL.find(x=>x[0]===pl)||NF_PL[0])[1]}</b><em>${NF.list.filter(onPl).length} ▾</em></button>${NF.dd?`<div class="nf-ddm">${NF_PL.map(([k,l])=>`<button type="button" class="${pl===k?'on':''}" onclick="nfPlSet('${k}')">${nfPlLogo(k)}<b>${l}</b><i>${NF.list.filter(x=>k==='all'||nfPlOf(x)===k).length}</i></button>`).join('')}</div>`:''}</div>`;
+ const dd=`<div class="nf-dd"><button type="button" class="nf-ddb" aria-expanded="${!!NF.dd}" onclick="NF.dd=!NF.dd;nfRender()"><span class="nf-stk">${pl==='all'?nfPlLogo('google')+nfPlLogo('tiktok'):nfPlLogo(pl)}</span><b>${(NF_PL.find(x=>x[0]===pl)||NF_PL[0])[1]}</b>${(()=>{const L=NF.list.filter(onPl),nw=L.filter(x=>x.at>seen).length;return `<span class="nf-cnt">${nw?`<span class="nf-new"><i></i>${nw} new</span>`:''}<em class="nf-tot">${L.length}</em><s>▾</s></span>`})()}</button>${NF.dd?`<div class="nf-ddm">${NF_PL.map(([k,l])=>`<button type="button" class="${pl===k?'on':''}" onclick="nfPlSet('${k}')">${nfPlLogo(k)}<b>${l}</b><i>${NF.list.filter(x=>k==='all'||nfPlOf(x)===k).length}</i></button>`).join('')}</div>`:''}</div>`;
  const has=g=>g==='all'||NF.list.some(x=>onPl(x)&&(NF_GROUP[x.type]||'data')===g);
- const chips=`<div class="nf-fs">${NF_FILTERS.filter(([k])=>has(k)).map(([k,l])=>`<button type="button" class="${f===k&&(k!=='all'||ac==='all')?'on':''}" onclick="${k==='all'?"NF.acc='all';":''}nfFilter('${k}')">${l}</button>`+(k==='all'?[['ar','AR'],['usa','US']].map(([a,t])=>`<button type="button" class="nf-ac${ac===a?' on':''}" onclick="nfAccSet('${a}')">${t}</button>`).join(''):'')).join('')}</div>`;
+ const chips=`<div class="nf-fs">${NF_FILTERS.filter(([k])=>has(k)).map(([k,l])=>`<button type="button" class="${k==='all'?'nf-ac':'nf-ty'}${(k==='all'?f==='all'&&ac==='all':f===k)?' on':''}" onclick="${k==='all'?"NF.acc='all';":''}nfFilter('${k}')">${l}</button>`+(k==='all'?[['ar','AR'],['usa','US']].map(([a,t])=>`<button type="button" class="nf-ac${ac===a?' on':''}" onclick="nfAccSet('${a}')">${t}</button>`).join('')+'<span class="nf-sep"></span>':'')).join('')}</div>`;
  const list=NF.list.filter(x=>onPl(x)&&(f==='all'||(NF_GROUP[x.type]||'data')===f)), shown=NF.all?list:list.slice(0,20);
  // v178 grouped under Today / Yesterday / the date, each card edged in its type's colour
  const nfDay=ms=>{const d=new Date(ms),t=new Date();const k=x=>x.getFullYear()+'-'+x.getMonth()+'-'+x.getDate();const y=new Date(t);y.setDate(t.getDate()-1);return k(d)===k(t)?'TODAY':k(d)===k(y)?'YESTERDAY':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).toUpperCase()};
