@@ -23423,6 +23423,8 @@ const AKSW=[
  ['#stBody .stp-mt','Search terms performance (match type spend split)','Talk about the search terms performance: how the spend splits by match type, the wasted terms, the good ones, and what to do.'],
  ['#mxPeriodBtn,#mxBody .mxd-r','Reports Studio','Talk about this month (or this change between periods), and ask which period they want to look at.'],
  ['#ssBody .ss-r','Seasons calendar','Talk about this season in the past years: spend, value, ROAS, and how to prepare this year.']];
+
+(function(){try{const st=document.createElement('style');st.id='akSwTA';st.textContent=AKSW.map(a=>a[0]).join(',')+'{touch-action:pan-y}';document.head.appendChild(st)}catch(e){}})();
 function akSwFind(t){for(const [sel,name,hint,extra,to] of AKSW){let el=t.closest&&t.closest(sel);if(el){if(to)try{el=to(el)||el}catch(e){}return {el,name,hint,extra}}}return null}
 
 function akPyCtx(){try{const ys=pyYears();if(ys===null&&typeof loadMonthExtras==='function')loadMonthExtras();if(!ys||!ys.length)return '';return 'Same Hijri day by year: '+ys.map(y=>`${y.dk.slice(0,4)} (${y.dk}): spend ${money(y.s.spend)}, value ${money(y.s.value)}, conv ${fmt(y.s.conversions||0,0)}, ROAS ${y.s.roas!=null?fmt(y.s.roas,2)+'x':'—'}`).join('; ')}catch(e){return ''}}
