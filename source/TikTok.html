@@ -23191,10 +23191,18 @@ async function akLiveSummary(){let t='';try{t=await Promise.race([akCtx(),new Pr
 
 async function akCampData(){const acc=CURRENT_ACCOUNT,c=CP[acc]=CP[acc]||{};if(!c.data&&!c.busy){try{const r=await akWithin(serverCall('getCampPerf',acc,false,getAccessToken()),7000);if(r){c.data=r;c.ix=null}}catch(e){}}
  const d=c.data;if(!d||!d.c||!d.latest)return null;const ix=cpIx(c);return {d,ix,first:c.first||'',last:d.latest}}
+
+const AK_AR_CAMP={'غزه':'gaza','فلسطين':'palestin','قدس':'jerusalem','اقصي':'aqsa','زكاه':'zakat','صدقه':'sadaq','صدقات':'sadaq','مياه':'water','ميه':'water','مايه':'water','ابار':'well','بير':'well','بئر':'well','ايتام':'orphan','يتيم':'orphan','يتامي':'orphan','كفاله':'sponsor',
+ 'سوريا':'syria','اليمن':'yemen','يمن':'yemen','لبنان':'leban','سودان':'sudan','العراق':'iraq','عراق':'iraq','افغانستان':'afghan','باكستان':'pakistan','بنجلاديش':'bangla','بنغلاديش':'bangla','روهينجا':'rohingya','صومال':'somal','ليبيا':'libya','المغرب':'morocco','مغرب':'morocco','تركيا':'turk','كشمير':'kashmir','مصر':'egypt','افريقيا':'africa',
+ 'رمضان':'ramadan','عيد':'eid','اضحيه':'qurban','اضاحي':'qurban','قربان':'qurban','اضحي':'qurban','حجه':'hajj','شتاء':'winter','شتا':'winter','طوارئ':'emergenc','طوارىء':'emergenc','زلزال':'earthquake','فيضان':'flood','فيضانات':'flood',
+ 'طعام':'food','اكل':'food','غذاء':'food','وجبات':'meal','تعليم':'educat','مدارس':'school','صحه':'health','مستشفي':'hospital','مسجد':'mosque','مساجد':'mosque','وقف':'waqf','خيمه':'tent','خيام':'tent',
+ 'براند':'brand','علامه':'brand','بحث':'search','بيرفورمانس':'pmax','ماكس':'pmax','فيديو':'video','يوتيوب':'youtube','ديماند':'demand','ريماركتنج':'remarket'};
+function akArNorm(w){return w.replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/^(وال|بال|لل|ال|و)(?=..)/,'')}
+function akArCamp(q){const out=[];String(q||'').split(/[^؀-ۿ]+/).forEach(w=>{if(w.length<2)return;const a=akArNorm(w),b=w.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');const e=AK_AR_CAMP[a]||AK_AR_CAMP[b];if(e)out.push(e)});return out.join(' ')}
 function akCampLook(D,search,from,to){const K=akFx(CURRENT_ACCOUNT),M=v=>akR(K*v),{d,ix}=D;if(from>to)[from,to]=[to,from];
  const note=from<D.first?' Note: the campaign data on the phone starts at '+D.first+'; days before that are not in it.':'';
  if(to<D.first)return 'The campaign data on the phone starts at '+D.first+'; '+from+(from===to?'':' to '+to)+' is before that, so you do not have it. Say so; do not guess.';if(to>D.last)to=D.last;if(from>to)return 'No campaign data for that period (the data runs '+D.first+' to '+D.last+').';
- const ws=String(search||'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2&&!/^(the|and|campaign)$/.test(w));
+ const ws=(String(search||'')+' '+akArCamp(search)).toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2&&!/^(the|and|campaign)$/.test(w));
  let list=d.c.map((m,i)=>({m,i,r:cpSum(ix[i],from,to)})).filter(x=>x.r.sp>0||x.r.va>0||x.r.cv>0);
  if(ws.length){const hit=list.filter(x=>ws.some(w=>(x.m[0]+' '+x.m[1]).toLowerCase().includes(w)));if(!hit.length)return 'No campaign matching "'+search+'" spent between '+from+' and '+to+'. Say you do not have it; do not guess.'+note;list=hit}
  list.sort((a,b)=>b.r.sp-a.r.sp);list=list.slice(0,25);const n=Math.round((Date.parse(to)-Date.parse(from))/864e5)+1;
@@ -23222,7 +23230,7 @@ async function akLiveNumbers(a){a=a||{};let sw='';const want=/ar|arab|عرب/i.t
  let t='';try{t=await akCtx()}catch(e){}if(!t)return {result:'The dashboard numbers are not loaded on this phone right now.'};
  const S=akLiveSplit(t),topic=String(a.topic||'').toLowerCase(),q=String(a.search||'').trim().toLowerCase(),words=topic.split(/[^a-z0-9؀-ۿ]+/).filter(w=>w.length>2);
  let pick=S;if(words.length){const sc=S.map(x=>({x,n:words.filter(w=>x.h.toLowerCase().includes(w)).length}));const best=Math.max(...sc.map(o=>o.n));if(best>0)pick=sc.filter(o=>o.n===best).map(o=>o.x)}
- let out;if(q){const qw=q.split(/\s+/).filter(w=>w.length>1),hit=l=>{l=l.toLowerCase();return l.includes(q)||qw.length&&qw.every(w=>l.includes(w))};out=[];pick.concat(pick===S?[]:S).forEach(x=>{const L=x.L.filter(hit);if(L.length&&!out.some(o=>o.h===x.h))out.push({h:x.h,L})});if(!out.length)return {result:(sw?sw+'\n\n':'')+'Nothing in the data matches "'+q+'". Say you do not have that number; do not guess. Campaign names are in English as in the sheet.'}}else out=pick;
+ let out;if(q){const qw=q.split(/\s+/).filter(w=>w.length>1),qe=akArCamp(q).split(' ').filter(Boolean),hit=l=>{l=l.toLowerCase();return l.includes(q)||qw.length&&qw.every(w=>l.includes(w))||qe.length&&qe.every(w=>l.includes(w))};out=[];pick.concat(pick===S?[]:S).forEach(x=>{const L=x.L.filter(hit);if(L.length&&!out.some(o=>o.h===x.h))out.push({h:x.h,L})});if(!out.length)return {result:(sw?sw+'\n\n':'')+'Nothing in the data matches "'+q+'". Say you do not have that number; do not guess. Campaign names are in English as in the sheet.'}}else out=pick;
  const txt=out.map(x=>'## '+x.h+'\n'+x.L.join('\n')).join('\n\n').slice(0,9000);
  return {result:(sw?sw+'\n\n':'')+(txt||'Nothing found.')}}
 function akLiveSetup(j,lvl){const setup={model:j.model,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:j.voice||'Leda'}}}},
