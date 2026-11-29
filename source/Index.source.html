@@ -10870,7 +10870,7 @@ body.dark-mode .nf-sep{background:#2a313c}
 .ak-go{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:8px;border:0;background:#fff;border-radius:12px;padding:9px 12px;font:800 12.5px Inter,system-ui,sans-serif;color:#2c4fb8;box-shadow:0 4px 12px rgba(20,40,110,.08);cursor:pointer}
 .ak-go i{font-style:normal;font-size:16px;transition:transform .2s}.ak-go:active i{transform:translateX(3px)}
 body.dark-mode .ak-go{background:#151a22;color:#9db7ff}
-.ak-dim .cp-c3:not(.ak-hit),.ak-dim .cp-hero,.ak-dim .dc-card:not(.ak-hit){opacity:.32;filter:saturate(.4);transition:opacity .4s,filter .4s}
+.ak-dim .cp-c3:not(.ak-hit),.ak-dim .cp-hero:not(.ak-hit),.ak-dim .dc-card:not(.ak-hit){opacity:.32;filter:saturate(.4);transition:opacity .4s,filter .4s}
 .ak-hit{position:relative!important;transform:scale(1.02);box-shadow:0 0 0 2px #e2b874,0 14px 34px rgba(20,40,110,.22)!important;z-index:2;transition:transform .35s,box-shadow .35s}
 .ak-ring{position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;animation:akRing 1.1s ease-out 3}
 @keyframes akRing{0%{box-shadow:0 0 0 0 rgba(226,184,116,.7)}100%{box-shadow:0 0 0 14px rgba(226,184,116,0)}}
@@ -12425,7 +12425,7 @@ function akRowByUrl(u){const k=akUrlKey(u);return ((AK.assets&&AK.assets.rows)||
 // v790 Alexandra's answer opens what it is about (the owner's pick "A · Spotlight"): Campaign Performance on the
 // same days with the campaign found and lit, or the day in Days; everything else dims for a moment.
 function akGoSplit(t){t=String(t||'');const m=/\n?\[\[\s*GO\s*\]\]\s*(\{[^\n]*\})/.exec(t);let go=null;if(m){try{go=JSON.parse(m[1])}catch(e){}t=(t.slice(0,m.index)+t.slice(m.index+m[0].length)).trim()}return {text:t,go}}
-function akGoBtn(go){if(!go||!go.s)return '';const lab=go.s==='day'?'Open in Days':'Open in Campaign Performance';return `<button type="button" class="ak-go" data-go="${akEsc(JSON.stringify(go))}" onclick="akGo(this)"><span>${lab}</span><i>›</i></button>`}
+function akGoBtn(go){if(!go||!go.s)return '';const lab=go.s==='day'?'Open in Days':go.s==='month'?'Open in Reports Studio':'Open in Campaign Performance';return `<button type="button" class="ak-go" data-go="${akEsc(JSON.stringify(go))}" onclick="akGo(this)"><span>${lab}</span><i>›</i></button>`}
 function akSpot(el,box){if(!el)return false;el.scrollIntoView({block:'center',behavior:'smooth'});
  setTimeout(()=>{document.querySelectorAll('.ak-hit').forEach(x=>{x.classList.remove('ak-hit');x.querySelector(':scope>.ak-ring')?.remove()});
   if(box)box.classList.add('ak-dim');el.classList.add('ak-hit');el.insertAdjacentHTML('beforeend','<span class="ak-ring" aria-hidden="true"></span>');
@@ -12436,6 +12436,17 @@ async function akGo(btn){let go=null;try{go=JSON.parse(btn.dataset.go||'')}catch
  const fd=t=>{try{return new Date(t+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}catch(e){return t}};
  if(go.s==='day'){switchDashboardTab('days');let el=null;for(let i=0;i<20&&!el;i++){await wait(150);el=document.querySelector('.dc-card[data-date="'+go.d+'"]')}
   if(!akSpot(el,document.getElementById('daysPanel')||el&&el.parentElement))showSettingsToast(fd(go.d)+' is not in this month\'s days.');return}
+ // v792 a campaign type: Campaign Performance on the same days with that type picked, the total card lit
+ if(go.s==='type'){const acc=CURRENT_ACCOUNT;if(go.f){CPS.per='c';CPS.from=go.f;CPS.to=go.t||go.f}
+  let d=null;for(let i=0;i<40;i++){d=(CP[acc]||{}).data;if(d&&d.c)break;if(i===0)try{cpLoad(false)}catch(e){}await wait(150)}
+  const nz=x=>String(x||'').toLowerCase().replace(/performance\s*max/g,'pmax').replace(/youtube|in-stream video|instream/g,'video').replace(/[^a-z0-9]/g,''),want=nz(go.ch),types=d&&d.c?[...new Set(d.c.map(m=>m[1]))]:[];
+  const ty=types.find(t=>nz(t)===want)||types.find(t=>nz(t).includes(want)||want.includes(nz(t)));CPS.types=ty?[ty]:[];
+  switchDashboardTab('camp');try{renderCamp()}catch(e){}await wait(350);akSpot(document.querySelector('#cpBody .cp-hero'),document.getElementById('cpBody'));return}
+ // v792 a month: Reports Studio on that month (or the two months compared), the month's figures lit
+ if(go.s==='month'){switchDashboardTab('months');await wait(500);const A=akMonthKey(go.m),B=go.vs?akMonthKey(go.vs):'';
+  if(!A){showSettingsToast(go.m+' is not in the month history.');return}
+  try{const ea=document.getElementById('mxA'),eb=document.getElementById('mxB');if(ea)ea.value=A;if(B&&eb)eb.value=B;setMonthMode(B?'compare':'one')}catch(e){}await wait(400);
+  akSpot(document.querySelector(B?'#mxBody .mxd-board':'#mxBody .mr3-grid')||document.querySelector('#mxBody .mxd-board,#mxBody .mr3-grid'),document.getElementById('mxBody'));return}
  if(go.s==='camp'){const acc=CURRENT_ACCOUNT;CPS.per='c';CPS.from=go.f;CPS.to=go.t||go.f;
   let d=null;for(let i=0;i<40;i++){d=(CP[acc]||{}).data;if(d&&d.c)break;if(i===0)try{cpLoad(false)}catch(e){}await wait(150)}
   const ids=d&&d.c?(go.c||[]).map(n=>d.c.findIndex(m=>m[0]===n)).filter(i=>i>=0):[];
@@ -22032,7 +22043,8 @@ async function akCtx0(acc){const L=[];
 function akCardsSplit(t){t=String(t||'');const mm=/\[\[\s*CARDS\s*\]\]?/i.exec(t);if(!mm)return {text:t};const i=mm.index;let cards=null;
  try{const j=t.slice(i+mm[0].length).replace(/```(json)?/g,'');const o=j.indexOf('{'),c=j.lastIndexOf('}');if(o>=0&&c>o){const a=JSON.parse('['+j.slice(o,c+1)+']');if(Array.isArray(a))cards=a.filter(x=>x&&x.v!=null).slice(0,8)}}catch(e){}
  return {text:t.slice(0,i).trim(),cards:cards&&cards.length?cards:null}}
-function akCardsHtml(cs){if(cs.some(c=>c&&c.k))return `<div class="akr-list">${cs.map(c=>akRC(c)).join('')}</div>${(()=>{const dc=cs.find(c=>c&&c.k==='date'&&/^\d{4}-\d\d-\d\d$/.test(String(c.date||'')));return dc?akGoBtn({s:'day',d:dc.date}):''})()}<span class="ak-ncs">From the dashboard · ${akEsc((DASH_DATA&&DASH_DATA.account&&DASH_DATA.account.shortLabel)||'')}</span>`;const one=cs.length===1;return `<div class="ak-nc${one?' one':''}">${cs.map(c=>{const d=c.d==='up'?'up':c.d==='down'?'dn':'';
+function akCardsHtml(cs){if(cs.some(c=>c&&c.k))return `<div class="akr-list">${cs.map(c=>akRC(c)).join('')}</div>${(()=>{const D8=x=>/^\d{4}-\d\d-\d\d$/.test(String(x||'')),mc=cs.find(c=>c&&c.k==='month'&&/^\d{4}-\d\d$/.test(String(c.month||''))),tc=cs.find(c=>c&&c.k==='type'&&c.ch),dc=cs.find(c=>c&&c.k==='date'&&D8(c.date));
+  return mc?akGoBtn({s:'month',m:mc.month,vs:/^\d{4}-\d\d$/.test(String(mc.vs||''))?mc.vs:''}):tc?akGoBtn({s:'type',ch:String(tc.ch),f:D8(tc.from)?tc.from:'',t:D8(tc.to)?tc.to:(D8(tc.from)?tc.from:'')}):dc?akGoBtn({s:'day',d:dc.date}):''})()}<span class="ak-ncs">From the dashboard · ${akEsc((DASH_DATA&&DASH_DATA.account&&DASH_DATA.account.shortLabel)||'')}</span>`;const one=cs.length===1;return `<div class="ak-nc${one?' one':''}">${cs.map(c=>{const d=c.d==='up'?'up':c.d==='down'?'dn':'';
  // v512 a comparison ("$41,155 vs $43,568") shows the first figure big and the other under it, so long numbers stay neat
  const vs=String(c.v).split(/\s+vs\.?\s+/i),big=vs[0],was=vs.length>1?vs.slice(1).join(' vs '):'';
  return `<div class="ak-ncc"><small>${akEsc(String(c.l||''))}</small><b>${akEsc(big)}</b>${was?`<span class="ak-ncv">vs ${akEsc(was)}</span>`:''}${c.p?`<span class="ak-ncp ${d}">${akEsc(String(c.p))}</span>`:''}${c.s?`<em>${akEsc(String(c.s))}</em>`:''}</div>`}).join('')}</div><span class="ak-ncs">From the dashboard · ${akEsc((DASH_DATA&&DASH_DATA.account&&DASH_DATA.account.shortLabel)||'')}</span>`}
