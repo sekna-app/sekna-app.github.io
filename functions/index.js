@@ -576,7 +576,9 @@ exports.api = onRequest({
   const b = body(req);
   try {
     // Alexandra's questions, answered here word by word (falls back to the Apps Script in the app)
-    if (route === '/ak/ask') { const who = await assertAccess(b.token); try { await assertOwner(b.token); who.owner = true; } catch (e) {} await ak.ask(req, res, b, who); return; }
+    if (route === '/ak/ask') { const who = await assertAccess(b.token); try { await assertOwner(b.token); who.owner = true; } catch (e) {} // v787 her tools read the campaign tabs of the account open in the app (TikTok's own sheet on the TikTok page), only for people with that platform
+      const camp = async () => { const tt = b.plat === 'tiktok'; if (!(await hasPlatform(who.email, tt ? 'tiktok' : 'google'))) return null; return tt ? require('./tiktok').ttCamp(false) : sheetData('camp', normalizeAccountKey_(b.acct || 'usa'), false); };
+      await ak.ask(req, res, b, who, { camp }); return; }
     if (route === '/ak/note') { const who = await assertAccess(b.token); res.json(await ak.note(b, who)); return; }
     if (route === '/ak/search') { const who = await assertAccess(b.token); res.json(await ak.search(b, who)); return; }
     if (route === '/ak/tts') { const who = await assertAccess(b.token); if (b.style) { try { await assertOwner(b.token); who.owner = true; } catch (e) { b.style = ''; } } res.json(await ak.tts(b, who)); return; }

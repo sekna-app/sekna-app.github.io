@@ -177,8 +177,63 @@ async function xop(b, who, isOwner) {
   return { ok: false, error: 'Unknown.' };
 }
 
+// v787 Alexandra's own tools in the written chat: she understands the question and the conversation, and asks the
+// server for the exact numbers; the server reads them from the campaign tabs (the same data as Campaign Performance).
+const AK_TOOLS = [{ functionDeclarations: [
+  { name: 'campaign_numbers', description: 'Exact numbers of one campaign, several or all, for any day or period in the campaign data (about the last 18 months): spend, value, conversions, ROAS, clicks, impressions. Use it for EVERY campaign number, including follow-ups ("and the day before?", "and last month?", "compare it with September"). Work out the dates from the conversation and today. Call it twice to compare two periods.',
+    parameters: { type: 'OBJECT', properties: { campaign: { type: 'STRING', description: 'Words from the campaign name in English as written in the sheet (e.g. Gaza, Zakat, Orphans, PMax, Brand, DSA, UAE, Worldwide). Empty for all campaigns together.' }, from: { type: 'STRING', description: 'First day YYYY-MM-DD' }, to: { type: 'STRING', description: 'Last day YYYY-MM-DD (same as from for one day)' }, by_day: { type: 'BOOLEAN', description: 'true to also get each day' } }, required: ['from', 'to'] } },
+  { name: 'top_campaigns', description: 'Rank the campaigns in a period, best or worst, by roas, spend, value or conv (only campaigns that spent).',
+    parameters: { type: 'OBJECT', properties: { from: { type: 'STRING' }, to: { type: 'STRING' }, by: { type: 'STRING', description: 'roas | spend | value | conv' }, order: { type: 'STRING', description: 'best | worst' }, n: { type: 'INTEGER' }, type: { type: 'STRING', description: 'Optional campaign type: Search, Performance Max, Demand Gen, Video' } }, required: ['from', 'to', 'by'] } },
+  { name: 'find_campaigns', description: 'The campaign names that match some words, to pick the right one when the name is unclear.',
+    parameters: { type: 'OBJECT', properties: { words: { type: 'STRING' } }, required: ['words'] } }
+] }];
+const AK_TOOL_RULES = '# Campaign numbers (tools)\n- Every number about a campaign (or campaigns) on a day or period comes from campaign_numbers or top_campaigns. Never take a campaign number from anywhere else and never estimate one. Read the money exactly as the tool writes it.\n- Understand the conversation: "it", "this campaign", "and yesterday?", "and the month before?" refer to what was said before. Pick the dates yourself (today is given below) and call the tool.\n- If the name could be several campaigns, call find_campaigns or answer for the matches and say which is which. If the tool says there is no data for a day, say so plainly.\n- After the numbers, add one short useful remark (for example how it compares with the period before) only when you have that number from a tool.';
+const AK_NUM_RE = /حمل|campaign|roas|رواس|صرف|انفاق|إنفاق|قيم|تحويل|conv|spend|value|أداء|اداء|أدا|ادا|أحسن|احسن|أسوأ|اسوأ|أوحش|اوحش|قارن|مقارن|امبارح|أمس|يوم|شهر|اسبوع|أسبوع|pmax|search|brand|dsa|demand|video|youtube|غز|زكا|ايتام|أيتام|صدق|مياه|\d/i;
+function akNz(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function akCampIdx(data) { const ix = (data.c || []).map(() => []); Object.keys(data.d || {}).sort().forEach(k => { const a = data.d[k]; for (let i = 0; i + 5 < a.length; i += 6) if (ix[a[i]]) ix[a[i]].push([k, a[i + 1], a[i + 2], a[i + 3], a[i + 4], a[i + 5]]); }); return ix; }
+function akSumRows(rows, a, b) { const t = { sp: 0, im: 0, cl: 0, cv: 0, va: 0 }; (rows || []).forEach(r => { if (r[0] < a || r[0] > b) return; t.sp += r[1]; t.im += r[2]; t.cl += r[3]; t.cv += r[4]; t.va += r[5]; }); t.ro = t.sp ? t.va / t.sp : 0; return t; }
+function akDayAdd(s, n) { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function akMatch(data, words) {
+  const c = data.c || [], q = akNz(words); if (!q) return c.map((x, i) => i);
+  const full = c.map((x, i) => i).filter(i => akNz(c[i][0]).length > 8 && q.includes(akNz(c[i][0]))); if (full.length) return full;
+  const ws = String(words).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1 && !/^(the|and|campaign|campaigns)$/.test(w)).map(w => w === 'pmax' ? 'pmax' : w);
+  const sc = c.map((x, i) => ({ i, k: ws.filter(w => akNz(x[0] + ' ' + x[1]).includes(w)).length })), top = Math.max(0, ...sc.map(o => o.k));
+  return top ? sc.filter(o => o.k === top).map(o => o.i) : [];
+}
+function akRunTool(name, a, data, cur) {
+  a = a || {}; if (!data || !data.c || !data.latest) return 'The campaign data is not available right now.';
+  const k = cur.k, sym = cur.s, M = v => sym + (k * v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), N = v => Math.round(v * 10) / 10, R = v => Math.round(v * 100) / 100;
+  const ix = data._ix || (data._ix = akCampIdx(data)), first = Object.keys(data.d || {}).sort()[0] || '', last = data.latest;
+  const okd = s => /^\d{4}-\d\d-\d\d$/.test(String(s || ''));
+  const line = (i, t) => data.c[i][0] + ' | ' + data.c[i][1] + ' | spend ' + M(t.sp) + ', value ' + M(t.va) + ', conv ' + N(t.cv) + ', ROAS ' + R(t.ro) + ', clicks ' + Math.round(t.cl) + ', impr ' + Math.round(t.im);
+  if (name === 'find_campaigns') { const m = akMatch(data, a.words).slice(0, 25); return m.length ? m.map(i => data.c[i][0] + ' | ' + data.c[i][1]).join('\n') : 'No campaign name matches "' + a.words + '".'; }
+  let from = String(a.from || '').slice(0, 10), to = String(a.to || a.from || '').slice(0, 10); if (!okd(from) || !okd(to)) return 'Give from and to as YYYY-MM-DD.'; if (from > to) [from, to] = [to, from];
+  const span = from === to ? from : from + ' to ' + to;
+  if (to < first || from > last) return 'No campaign data for ' + span + '. The data runs ' + first + ' to ' + last + '.';
+  const t2 = to > last ? last : to, f2 = from < first ? first : from, miss = []; for (let t = f2; t <= t2 && miss.length < 60; t = akDayAdd(t, 1)) if (!(data.d[t] || []).length) miss.push(t);
+  const n = Math.round((Date.parse(t2) - Date.parse(f2)) / 864e5) + 1;
+  if (miss.length === n) return 'The sheet has no campaign rows for ' + span + '. Say so; give no number.';
+  const note = (from < first ? ' Data starts ' + first + '.' : '') + (to > last ? ' Data ends ' + last + '.' : '') + (miss.length ? ' Missing days (not counted): ' + miss.slice(0, 12).join(', ') + '.' : '');
+  if (name === 'top_campaigns') {
+    const by = { roas: 'ro', spend: 'sp', value: 'va', conv: 'cv' }[String(a.by || 'roas').toLowerCase()] || 'ro', worst = /worst|low/i.test(a.order || ''), nn = Math.min(15, Math.max(1, +a.n || 5));
+    let L = data.c.map((x, i) => ({ i, t: akSumRows(ix[i], f2, t2) })).filter(o => o.t.sp > 0 && (!a.type || akNz(data.c[o.i][1]).includes(akNz(a.type))));
+    const tot = L.reduce((s, o) => s + o.t.sp, 0); if (by === 'ro') L = L.filter(o => o.t.sp >= Math.max(1, tot * 0.005));
+    L.sort((x, y) => worst ? x.t[by] - y.t[by] : y.t[by] - x.t[by]);
+    return 'Campaigns ' + span + ', ' + (worst ? 'worst' : 'best') + ' by ' + a.by + ' (money as on the app' + note + '):\n' + L.slice(0, nn).map((o, j) => (j + 1) + '. ' + line(o.i, o.t)).join('\n');
+  }
+  const m = akMatch(data, a.campaign); if (!m.length) return 'No campaign matches "' + a.campaign + '". Call find_campaigns with other words, or say you could not find it.';
+  const rows = m.map(i => ({ i, t: akSumRows(ix[i], f2, t2) })), spent = rows.filter(o => o.t.sp || o.t.va || o.t.cv);
+  const out = ['Campaign numbers ' + span + ' (exact, from the campaign tabs; money as on the app).' + note];
+  if (!a.campaign) { const t = rows.reduce((s, o) => { ['sp', 'im', 'cl', 'cv', 'va'].forEach(x => { s[x] += o.t[x]; }); return s; }, { sp: 0, im: 0, cl: 0, cv: 0, va: 0 }); t.ro = t.sp ? t.va / t.sp : 0; out.push('All campaigns | spend ' + M(t.sp) + ', value ' + M(t.va) + ', conv ' + N(t.cv) + ', ROAS ' + R(t.ro)); return out.join('\n'); }
+  if (m.length > 12) out.push(m.length + ' campaigns match; the ones that spent are below. Ask which one if it is unclear.');
+  (m.length > 12 ? spent.sort((x, y) => y.t.sp - x.t.sp).slice(0, 12) : rows).forEach(o => { out.push(line(o.i, o.t) + (o.t.sp || o.t.va || o.t.cv ? '' : ' (nothing spent)'));
+    if (a.by_day && n <= 62 && m.length <= 3) { const ds = []; for (let t = f2; t <= t2; t = akDayAdd(t, 1)) { const d = akSumRows(ix[o.i], t, t); ds.push(t + ': ' + M(d.sp) + '/' + M(d.va) + '/' + N(d.cv)); } out.push('  by day (spend/value/conv): ' + ds.join(' ; ')); } });
+  if (rows.length > 1 && rows.length <= 12) { const t = rows.reduce((s, o) => { ['sp', 'cv', 'va'].forEach(x => { s[x] += o.t[x]; }); return s; }, { sp: 0, cv: 0, va: 0 }); out.push('Together | spend ' + M(t.sp) + ', value ' + M(t.va) + ', conv ' + N(t.cv) + ', ROAS ' + R(t.sp ? t.va / t.sp : 0)); }
+  return out.join('\n');
+}
+
 /** POST /ak/ask {token, q, history, ctx, name}: streams the answer as plain text (JSON when it cannot). */
-async function ask(req, res, b, who) {
+async function ask(req, res, b, who, opts) {
   const email = String(who.email || '').toLowerCase(), name = String(b.name || who.name || '').trim().slice(0, 60);
   const q0 = String(b.q || '').trim().slice(0, 1500), t0 = Date.now();
   // v572 a photo from the chat (JPEG made smaller in the app), read by Gemini with the question
@@ -193,11 +248,10 @@ async function ask(req, res, b, who) {
   { const lim = await overLimit(email, 'msg', who.owner); if (lim) { res.json({ ok: true, answer: lim, api: 'srv', limit: true }); return; } }
   uuBump(email, (d, w) => { d.q++; w.q++; });
   const ctx = String(b.ctx || '').slice(0, 120000);
-  let hist = (Array.isArray(b.history) ? b.history : []).slice(-6).filter(x => x && x.text && (x.role === 'user' || x.role === 'model'))
+  let hist = (Array.isArray(b.history) ? b.history : []).slice(-14).filter(x => x && x.text && (x.role === 'user' || x.role === 'model'))
     .map(x => ({ role: x.role, parts: [{ text: String(x.text).slice(0, 4000) }] }));
   let q = q0 + '\n\n[HEMERA: this is the written chat. Answer here in writing; never ask the person to call you or move to a voice call. Spell every word correctly: keep the Egyptian dialect, but write it with clean, correct spelling (e.g. إزيك، عايز، دلوقتي، كده، النهارده، إمبارح) and correct hamza (أ إ آ), ة/ه and ى/ي. Re-read your answer for typos before you finish.]';
   if (ctx) {
-    hist = hist.filter(x => !(x.role === 'model' && /مش عندي|ليس لدي|don.t have/i.test(x.parts[0].text)));
     q += '\n\n[HEMERA: the live dashboard numbers are in your instructions under "Dashboard numbers". If this is about performance, answer from them and end with [[CARDS]] and the JSON cards. If the answer has no numbers, do not write [[CARDS]] at all.]';
   }
   const tt = TTS(b), mem = await memGet(email, tt);
@@ -205,9 +259,36 @@ async function ask(req, res, b, who) {
   const deep = DEEP_RE.test(q0) || q0.length > 220;
   const payload = { tools: Date.now() < searchOffUntil ? undefined : [{ google_search: {} }, { url_context: {} }], system_instruction: { parts: [{ text: sys }] }, contents: hist.concat([{ role: 'user', parts: (img ? [{ inline_data: { mime_type: img.mime, data: img.data } }] : []).concat([{ text: q }]) }]),
     // v604 faster written answers: a short think for short questions, a capped one otherwise (the photo keeps the script's setting)
-    generationConfig: Object.assign({ temperature: 0.2, maxOutputTokens: 3000 }, p.think ? { thinkingConfig: img ? p.think : Object.assign({}, p.think, { thinkingBudget: deep ? 4096 : Math.min(Number(p.think.thinkingBudget) > 0 ? Number(p.think.thinkingBudget) : 1024, q0.length < 140 ? 256 : 768) }) } : { thinkingConfig: { thinkingBudget: deep ? 4096 : q0.length < 140 ? 256 : 768 } }) };
+    generationConfig: Object.assign({ temperature: 0.2, maxOutputTokens: 3000 }, p.think ? { thinkingConfig: img ? p.think : Object.assign({}, p.think, { thinkingBudget: deep ? 4096 : Math.min(Number(p.think.thinkingBudget) > 0 ? Number(p.think.thinkingBudget) : 2048, q0.length < 140 ? 1024 : 2048) }) } : { thinkingConfig: { thinkingBudget: deep ? 4096 : q0.length < 140 ? 1024 : 2048 } }) };
   const url = String(p.url || '').replace(/:generateContent.*$/, ':streamGenerateContent?alt=sse');
   const keys = (p.keys || []).filter(Boolean);
+  // v787 numbers questions: Alexandra calls her tools first; the server answers them from the campaign tabs
+  if (ctx && !img && opts && opts.camp && (AK_NUM_RE.test(q0) || (hist.length && q0.length < 90))) {
+    try {
+      const data = await Promise.race([opts.camp().catch(() => null), new Promise(z => setTimeout(() => z(null), 9000))]);
+      if (data && data.c && data.latest) {
+        const cur = { s: String((b.cur && b.cur.s) || '£').slice(0, 4), k: Math.min(1000, Math.max(0.001, Number(b.cur && b.cur.k) || 1)) };
+        const turl = String(p.url || '').replace(/:streamGenerateContent.*$/, ':generateContent').replace(/\?alt=sse$/, '');
+        const contents = payload.contents.slice();
+        const tp = { system_instruction: { parts: [{ text: sys + '\n\n' + AK_TOOL_RULES + '\nThe campaign data runs to ' + data.latest + '.' }] }, contents, tools: AK_TOOLS, generationConfig: { temperature: 0.2, maxOutputTokens: 3000, thinkingConfig: { thinkingBudget: deep ? 4096 : 1536 } } };
+        let text = '', calls = 0;
+        for (let round = 0; round < 4 && !text; round++) {
+          let rr = null; for (let k2 = 0; k2 < keys.length; k2++) { rr = await fetch(turl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': keys[k2] }, body: JSON.stringify(tp) }); if (rr.status === 429 || rr.status >= 500) continue; break; }
+          if (!rr || !rr.ok) throw new Error('gemini ' + (rr && rr.status) + ' ' + (rr ? (await rr.text().catch(() => '')).slice(0, 200) : ''));
+          const j = await rr.json(), cand = (j.candidates || [])[0] || {}, parts = (cand.content || {}).parts || [], fc = parts.filter(x => x.functionCall);
+          if (!fc.length) { text = parts.filter(x => !x.thought).map(x => x.text || '').join('').trim(); break; }
+          calls += fc.length; contents.push(cand.content);
+          contents.push({ role: 'user', parts: fc.map(x => ({ functionResponse: { name: x.functionCall.name, response: { result: akRunTool(x.functionCall.name, x.functionCall.args, data, cur) } } })) });
+        }
+        if (text) {
+          last.step = 'tools ' + calls; res.status(200); res.set('Content-Type', 'text/plain; charset=utf-8'); res.set('X-Ak', 'stream'); res.write(text);
+          try { await memLearn(email, text, tt); } catch (e) {}
+          await count(o => { o.n++; }); try { await (async () => { const s = (await conf()).secret; await scriptPost({ action: 'used', secret: s, email, name }); })(); } catch (e) {}
+          last.ms = Date.now() - t0; res.end(); return;
+        }
+      }
+    } catch (e) { console.error('Alexandra tools: ' + e.message); last.step = 'tools failed: ' + e.message.slice(0, 120); }
+  }
   const used = (async () => { try { const s = (await conf()).secret; await scriptPost({ action: 'used', secret: s, email, name }); } catch (e) {} })();
   let r = null, ki = 0, tries = 0;
   while (ki < keys.length) {

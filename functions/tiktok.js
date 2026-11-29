@@ -578,4 +578,4 @@ function lyOf(k, x, hist) {
   };
 }
 
-module.exports = { buildTikTokCamp, buildTikTokData, buildTikTokMonths, buildTikTokSnap, buildTikTokAcct, buildTikTokFeed, TT_CH, TT_SHEET_ID, fn };
+module.exports = { ttCamp, buildTikTokCamp, buildTikTokData, buildTikTokMonths, buildTikTokSnap, buildTikTokAcct, buildTikTokFeed, TT_CH, TT_SHEET_ID, fn };
