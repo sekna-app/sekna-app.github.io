@@ -12567,7 +12567,7 @@ async function akSend(e){AKCS.quiet=0;
 async function akAskFlow(q,qa){
  if(!ASK_HEMERA_URL){akBot('<p>Alexandra is not connected yet.</p>');return}
  AK.busy=true;akDraw();
- try{let ctx='';try{ctx=await akCtx()}catch(e){}try{ctx+=await akCampAsk(qa)}catch(e){}let j=await akAskSrv(qa,AK.hist.slice(-8),ctx);if(j&&j.limit){AK.busy=false;AK.vReply=false;akBot(akLimCard(j.answer));return}if(!j)j=await akPost('ask',{q:qa,history:AK.hist.slice(-8),ctx});AK.hist.push({role:'user',text:q},{role:'model',text:akSmartSplit(j.answer||'').text});AK.hist=AK.hist.slice(-16);AK.busy=false;if(!AK.assets){try{await akAssets()}catch(e){}}else setTimeout(()=>akAssets().catch(()=>{}),1500);if(j.sid){akIxPut(j.sid,`<div class="akst" id="${j.sid}">${akAnswer(j.answer||'')}</div>`);if(akVrOn()||AK.vReply){AK.vReply=false;akVoReply(j.answer||'')};return}akBot(akAnswer(j.answer||'')+(AK.editor&&!ctx?'<p class="ak-oldapi">Editors only: this device could not read the dashboard numbers, so they were not sent with the question.</p>':'')+(AK.editor&&!j.api?'<p class="ak-oldapi">Editors only: the Alexandra script is older than v23, so she cannot read the dashboard numbers yet. Deploy the new HemeraApi.gs as a New version.</p>':''));if(akVrOn()||AK.vReply){AK.vReply=false;akVoReply(j.answer||'')}}
+ try{let ctx='';try{ctx=await akCtx()}catch(e){}try{const cq=await akCampAsk(qa);if(cq)ctx=cq.trim()+'\n(Use the lines above for this question: they are exact.)\n\n'+ctx}catch(e){}let j=await akAskSrv(qa,AK.hist.slice(-8),ctx);if(j&&j.limit){AK.busy=false;AK.vReply=false;akBot(akLimCard(j.answer));return}if(!j)j=await akPost('ask',{q:qa,history:AK.hist.slice(-8),ctx});AK.hist.push({role:'user',text:q},{role:'model',text:akSmartSplit(j.answer||'').text});AK.hist=AK.hist.slice(-16);AK.busy=false;if(!AK.assets){try{await akAssets()}catch(e){}}else setTimeout(()=>akAssets().catch(()=>{}),1500);if(j.sid){akIxPut(j.sid,`<div class="akst" id="${j.sid}">${akAnswer(j.answer||'')}</div>`);if(akVrOn()||AK.vReply){AK.vReply=false;akVoReply(j.answer||'')};return}akBot(akAnswer(j.answer||'')+(AK.editor&&!ctx?'<p class="ak-oldapi">Editors only: this device could not read the dashboard numbers, so they were not sent with the question.</p>':'')+(AK.editor&&!j.api?'<p class="ak-oldapi">Editors only: the Alexandra script is older than v23, so she cannot read the dashboard numbers yet. Deploy the new HemeraApi.gs as a New version.</p>':''));if(akVrOn()||AK.vReply){AK.vReply=false;akVoReply(j.answer||'')}}
  catch(err){AK.busy=false;akBot(`<p>${akEsc(/not connected/.test(err.message)?'Alexandra is not connected yet.':'Something went wrong. Try again.')}</p>`)}
 }
 
@@ -22055,7 +22055,7 @@ async function akCamps(acc,K){const L=[];try{const c=CP[acc]=CP[acc]||{};if(!c.d
  const list=d.c.map((m,i)=>({m,i,w:W.map(w=>cpSum(ix[i],w[1],w[2]))})).filter(x=>x.w[2].sp>0||x.w[4].sp>0).sort((a,b)=>b.w[2].sp-a.w[2].sp).slice(0,50);
  list.forEach(x=>L.push(x.m[0]+' | '+x.m[1]+' | '+W.map((w,k)=>w[0]+': '+M(x.w[k].sp)+'/'+M(x.w[k].va)+'/'+akR(x.w[k].cv,1)+' '+akR(x.w[k].ro,2)).join(' ; ')));
  
- {const d0=cpD(Ld.slice(0,8)+'01',-14),days=[];for(let t=d0;t<=Ld;t=cpD(t,1))days.push(t);
+ {const d0=Ld.slice(0,8)+'01',days=[];for(let t=d0;t<=Ld;t=cpD(t,1))days.push(t);
   const act=d.c.map((m,i)=>({m,i,mo:cpSum(ix[i],d0,Ld)})).filter(x=>x.mo.sp>0||x.mo.va>0).sort((a,b)=>b.mo.sp-a.mo.sp).slice(0,40);
   if(act.length){L.push('## Campaign days (one line per campaign: date: spend/value/conv; a date that is missing means nothing was spent that day). Days '+d0+' to '+Ld+'.');
    act.forEach(x=>L.push(x.m[0]+' | '+x.m[1]+' | '+days.map(t=>{const r=cpSum(ix[x.i],t,t);return r.sp||r.va||r.cv?t.slice(5)+': '+M(r.sp)+'/'+M(r.va)+'/'+akR(r.cv,1):''}).filter(Boolean).join(' ; ')))}}
@@ -23088,7 +23088,7 @@ function akCampLook(D,search,from,to){const K=akFx(CURRENT_ACCOUNT),M=v=>akR(K*v
  if(to<D.first)return 'The campaign data on the phone starts at '+D.first+'; '+from+(from===to?'':' to '+to)+' is before that, so you do not have it. Say so; do not guess.';if(to>D.last)to=D.last;if(from>to)return 'No campaign data for that period (the data runs '+D.first+' to '+D.last+').';
  const ws=(String(search||'')+' '+akArCamp(search)).toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2&&!/^(the|and|campaign)$/.test(w));
  let list=d.c.map((m,i)=>({m,i,r:cpSum(ix[i],from,to)})).filter(x=>x.r.sp>0||x.r.va>0||x.r.cv>0);
- if(ws.length){const hit=list.filter(x=>ws.some(w=>(x.m[0]+' '+x.m[1]).toLowerCase().includes(w)));if(!hit.length)return 'No campaign matching "'+search+'" spent between '+from+' and '+to+'. Say you do not have it; do not guess.'+note;list=hit}
+ if(ws.length){const ql=String(search||'').toLowerCase(),full=list.filter(x=>x.m[0].length>8&&ql.includes(x.m[0].toLowerCase()));const sc=list.map(x=>{const n=(x.m[0]+' '+x.m[1]).toLowerCase();return {x,k:ws.filter(w=>n.includes(w)).length}}),top=Math.max(0,...sc.map(o=>o.k));const hit=full.length?full:top?sc.filter(o=>o.k===top).map(o=>o.x):[];if(!hit.length)return 'No campaign matching "'+search+'" spent between '+from+' and '+to+'. Say you do not have it; do not guess.'+note;list=hit}
  list.sort((a,b)=>b.r.sp-a.r.sp);list=list.slice(0,25);const n=Math.round((Date.parse(to)-Date.parse(from))/864e5)+1;
  const L=['## Campaign numbers '+(from===to?'on '+from:from+' to '+to+' ('+n+' days)')+' · '+(DASH_DATA&&DASH_DATA.account&&DASH_DATA.account.shortLabel||CURRENT_ACCOUNT)+' · worked out by HEMERA from the campaign tabs (exact; money in '+akFxSym(CURRENT_ACCOUNT)+'). Line: campaign | type | spend / value / conv · ROAS'+note];
  list.forEach(x=>{L.push(x.m[0]+' | '+x.m[1]+' | '+M(x.r.sp)+' / '+M(x.r.va)+' / '+akR(x.r.cv,1)+' · '+akR(x.r.ro,2));
@@ -23103,9 +23103,16 @@ function akDatesIn(q){q=String(q||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨�
  r=/(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/g;while(m=r.exec(q))out.push([m[3]+'-'+p(m[2])+'-'+p(m[1])]);
  r=new RegExp('(\\d{1,2})\\s*(?:من\\s*)?'+mre+'\\s*,?\\s*(\\d{4})','gi');while(m=r.exec(q)){const k=mi(m[2]);if(k)out.push([m[3]+'-'+p(k)+'-'+p(m[1])])}
  r=new RegExp(mre+'\\s+(\\d{1,2}),?\\s+(\\d{4})','gi');while(m=r.exec(q)){const k=mi(m[1]);if(k)out.push([m[3]+'-'+p(k)+'-'+p(m[2])])}
+ if(!out.length){const td=ssToday(),yr=+td.slice(0,4),past=(k,dd)=>{let t=yr+'-'+p(k)+'-'+p(dd);if(t>td)t=(yr-1)+'-'+p(k)+'-'+p(dd);return t};
+  r=new RegExp('(\\d{1,2})\\s*(?:من\\s*)?'+mre+'(?!\\s*,?\\s*\\d{4})','gi');while(m=r.exec(q)){const k=mi(m[2]);if(k&&+m[1]>=1&&+m[1]<=31)out.push([past(k,+m[1])])}
+  r=new RegExp(mre+'\\s+(\\d{1,2})(?!\\d|\\s*,?\\s*\\d{4})','gi');while(m=r.exec(q)){const k=mi(m[1]);if(k&&+m[2]>=1&&+m[2]<=31)out.push([past(k,+m[2])])}}
  if(!out.length){r=new RegExp('(?:^|[^\\d\\s]\\s*|\\s)'+mre+'\\s*(\\d{4})','gi');while(m=r.exec(q)){const k=mi(m[1]);if(k){const a=m[2]+'-'+p(k)+'-01',e=new Date(Date.UTC(+m[2],k,0)).toISOString().slice(0,10);out.push([a,e])}}}
  if(!out.length)return null;const flat=out.flat().sort();return out.length===1&&out[0].length===1?[flat[0],flat[0]]:[flat[0],flat[flat.length-1]]}
-async function akCampAsk(q){try{const R=akDatesIn(q);if(!R)return '';const D=await akCampData();if(!D)return '';return '\n\n'+akCampLook(D,q,R[0],R[1])}catch(e){return ''}}
+async function akCampAsk(q){try{const prev=(AK.hist||[]).filter(x=>x.role==='user').map(x=>String(x.text||'')).slice(-3).reverse();
+ let R=akDatesIn(q);if(!R)for(const t of prev){R=akDatesIn(t);if(R)break}if(!R)return '';const D=await akCampData();if(!D)return '';
+ const named=t=>{const w=(t+' '+akArCamp(t)).toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>2&&!/^(the|and|campaign)$/.test(x));return w.length&&D.d.c.some(c=>w.some(x=>c[0].toLowerCase().includes(x)))};
+ let sq=q;if(!named(q)){const t=prev.find(named);if(t)sq=t}
+ return '\n\n'+akCampLook(D,sq,R[0],R[1])}catch(e){return ''}}
 async function akLiveCamp(a){a=a||{};const D=await akCampData();if(!D)return {result:'The campaign data is not loaded on this phone right now.'};
  const f=String(a.from||'').slice(0,10),t=String(a.to||a.from||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(f)||!/^\d{4}-\d\d-\d\d$/.test(t))return {result:'Give from and to as YYYY-MM-DD.'};
  return {result:akCampLook(D,a.campaign||'',f,t)}}
