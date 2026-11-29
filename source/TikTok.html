@@ -13406,14 +13406,16 @@ const BB_IC={overview:'<path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/>',days:
 const BB_NOSHARE=['lab','plans','ranks'];
 
 
+
+function bbNotifsOpen(){const o=document.getElementById('notifsOverlay');return !!(o&&o.classList.contains('open'))}
 function bbTasksOpen(){const o=document.getElementById('tasksOverlay');return !!(o&&o.classList.contains('open'))}
 function bbTkShareOk(){try{return TK.view==='build'&&tkCan('build')&&!TK.form&&canDo('share')}catch(e){return false}}
-function bbNoShare(){if(bbTasksOpen())return !bbTkShareOk();return BB_NOSHARE.includes(CURRENT_TAB)&&!(CURRENT_TAB==='lab'&&labEdit()&&canDo('share'))}
+function bbNoShare(){if(bbNotifsOpen())return true;if(bbTasksOpen())return !bbTkShareOk();return BB_NOSHARE.includes(CURRENT_TAB)&&!(CURRENT_TAB==='lab'&&labEdit()&&canDo('share'))}
 function bbShare(btn){
  if(bbTasksOpen()&&!bbNoShare()){tkShare(btn);return}
  if(CURRENT_TAB==='lab'&&!bbNoShare()){budShare(btn);return}
  if(CURRENT_TAB==='chg'){chgShare(btn);return}
- if(bbNoShare()){btn.classList.remove('shake');void btn.offsetWidth;btn.classList.add('shake');setTimeout(()=>btn.classList.remove('shake'),500);try{if(navigator.vibrate)navigator.vibrate([30,40,30])}catch(e){}showShareToast(bbTasksOpen()?'Open the Builder to share the month.':'This page has no picture to share.');return}
+ if(bbNoShare()){btn.classList.remove('shake');void btn.offsetWidth;btn.classList.add('shake');setTimeout(()=>btn.classList.remove('shake'),500);try{if(navigator.vibrate)navigator.vibrate([30,40,30])}catch(e){}showShareToast(bbNotifsOpen()?'Notifications have no picture to share.':bbTasksOpen()?'Open the Builder to share the month.':'This page has no picture to share.');return}
  shareWhatsApp(CURRENT_TAB,btn);
 }
 
