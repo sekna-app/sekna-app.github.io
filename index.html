@@ -22071,7 +22071,8 @@ function akDashLines(D,title,K){K=K||1;if(!D)return '';const L=[],a=D.account||{
  (D.weekly||[]).forEach(w=>L.push('Week '+(w.week||'')+' ('+(w.sourceLabel||'')+', '+(w.days||'')+' days): plan spend '+akR(K*(w.planSpend||0))+' value '+akR(K*(w.planValue||0))+' conv '+akR(w.planConversions)+(w.hasActual?' | actual spend '+akR(K*(w.actualSpend||0))+' value '+akR(K*(w.actualValue||0))+' conv '+akR(w.actualConversions)+' clicks '+akR(w.actualClicks)+' ROAS '+akR(w.roas,2):' | no results yet')));
  (D.channels||[]).forEach(c=>L.push('Campaign type this month: '+c.channel+' spend '+akR(K*(c.actualSpend||0))+' of plan '+akR(K*(c.planSpend||0))+', clicks '+akR(c.clicks)+', conv '+akR(c.conversions,1)+', value '+akR(K*(c.actualValue||0))+', ROAS '+akR(c.roas,2)));
  (D.dayChannels||[]).forEach(c=>L.push('Campaign type on '+(lt.date||'the latest day')+': '+c.channel+' spend '+akR(K*(c.spend||0))+' (plan '+akR(K*(c.planSpend||0))+'), clicks '+akR(c.clicks)+', conv '+akR(c.conversions)+', value '+akR(K*(c.value||0))+', ROAS '+akR(c.roas,2)));
- (D.history||[]).forEach(h=>L.push('Month '+h.month+(h.hijri?' ('+h.hijri+')':'')+': spend '+akR(K*(h.cost||0))+', value '+akR(K*(h.value||0))+', conv '+akR(h.conversions)+(h.partial?' (not finished)':'')));
+ 
+ {const H=(D.history||[]).filter(h=>h.cost||h.value);if(H.length)L.unshift('## Every month · account totals (the WHOLE account, all campaign types together; exact. Use these for any question about a whole month, never one campaign type)',...H.map(h=>'Month '+h.month+(h.hijri?' ('+h.hijri+')':'')+': spend '+akR(K*(h.cost||0))+', value '+akR(K*(h.value||0))+', conv '+akR(h.conversions)+', ROAS '+akR(h.cost?h.value/h.cost:0,2)+(h.partial?' (not finished)':'')),'')}
  if(D.yoy)L.push('Same Hijri day last year as the latest day: spend '+akR(K*(D.yoy.spend||0))+', clicks '+akR(D.yoy.clicks)+', conv '+akR(D.yoy.conversions)+', value '+akR(K*(D.yoy.value||0)));
  (D.topProjects||[]).forEach(t=>L.push('Top project on '+(D.topProjectsDay||'the latest day')+': '+t.name+' spend '+akR(K*(t.spend||0))+', conv '+akR(t.conversions)+', value '+akR(K*(t.value||0))+', ROAS '+akR(t.roas,2)));
  return L.join('\n')}
@@ -22125,7 +22126,7 @@ async function akCamps(acc,K){const L=[];try{const c=CP[acc]=CP[acc]||{};if(!c.d
  }catch(e){}return L}
 
 function akTypeMonths(acc,K){const L=[];try{const ex=MONTH_EXTRA[acc];if(!ex||!ex.months)return L;const ks=Object.keys(ex.months).sort().slice(-25);if(!ks.length)return L;
- L.push('## Every month by campaign type (month | type: spend/value/conv ROAS). Use it to compare a type across months or years.');
+ L.push('## Every month by campaign type (month | type: spend/value/conv ROAS). Only for ONE campaign type across months; the account total of a month is in "Every month · account totals".');
  ks.forEach(k=>{const m=ex.months[k],ch=m.channels||{},T={};Object.keys(ch).forEach(n=>{const t=typeKey(n),o=T[t]=T[t]||{s:0,v:0,c:0};o.s+=ch[n].spend||0;o.v+=ch[n].value||0;o.c+=ch[n].conversions||0});
   const parts=Object.keys(T).filter(t=>T[t].s||T[t].v).map(t=>t+': '+akR(K*T[t].s)+'/'+akR(K*T[t].v)+'/'+akR(T[t].c)+' '+akR(T[t].s?T[t].v/T[t].s:0,2));
   if(parts.length)L.push(k+' ('+(m.days||'?')+' days) | '+parts.join(' ; '))})}catch(e){}return L}
@@ -23115,7 +23116,7 @@ const AKLV_TOOLS=[{functionDeclarations:[
  {name:'send_summary',description:'Send a short written summary of this call into the chat: the key numbers and the things to do. Only when the person asks for it.',parameters:{type:'OBJECT',properties:{points:{type:'ARRAY',items:{type:'STRING'}}},required:['points']}}]}];
 const AKLV_TOOL_RULES=`# Tools in this call (be fast)
 - RULE ONE: never say a number for a campaign unless campaign_numbers returned it in this call. Any campaign + any day or period → call campaign_numbers first, then read its numbers exactly as written. If it says there is no data, say that and give no number.
-- First look in the "Dashboard numbers" summary above: yesterday, this month so far, the plan and the account totals are there. If the answer is there, answer at once with no tool.
+- A whole month for the account ("شهر 12 السنة اللي فاتت صرفنا كام"): read it from "Every month · account totals" in the summary. Never take one campaign type's number for the month.\n- First look in the "Dashboard numbers" summary above: yesterday, this month so far, the plan and the account totals are there. If the answer is there, answer at once with no tool.
 - Only for things that are not in the summary (one campaign, an older day, a month, a campaign type, search terms, what dropped, the other account) call get_numbers once, then answer. Before calling it, say a very short phrase like "ثواني أشوفلك". Never guess a number.\n- A campaign (or all campaigns) on any date or period: call campaign_numbers with from/to as YYYY-MM-DD (work out the dates yourself: today is in the summary). It is instant. If it says the data does not cover it, say so.\n- One campaign on one day this month can also come from get_numbers with topic "campaign days" and search = a word from the campaign name in English (as it is written in the sheet, e.g. Gaza, Zakat). Read the number for that exact date; if the date or the campaign is not in what comes back, say you do not have it. Never estimate, never take a number from another campaign, another day or another account.\n- Only the account open on screen (or the one the person names: then pass account). Never mix accounts or platforms.
 - For outside facts (news, holidays, platform changes) use search_web and say only what it returns; never invent outside facts.
 - open_screen ONLY when the person clearly asks to open or show a screen (افتحي، وريني، اعرضي، open, show). Never open anything on your own.
@@ -23124,7 +23125,7 @@ const AKLV_TOOL_RULES=`# Tools in this call (be fast)
 - When you say the main number of an answer, call show_card once with the best kind (cmp for before/after, prog for a target, spark for a trend, type for a campaign type, date when you name a day, season, ly for last year, person for a teammate). Keep talking; do not wait for it.
 - "Send me the plan of <month>" → send_plan. "Send me a summary of the call" (now or at the end) → send_summary with 3 to 6 short points in the person's language.`;
 function akLiveSplit(t){const S=[];let cur={h:'Summary',L:[]};String(t||'').split('\n').forEach(l=>{if(/^## /.test(l)){S.push(cur);cur={h:l.slice(3),L:[]}}else cur.L.push(l)});S.push(cur);return S.filter(x=>x.L.join('').trim())}
-const AKLV_BIG=/Days before|Every month|Campaigns \(|Campaign days|Search terms|Things that dropped|HEMERA team|Seasons/i;
+const AKLV_BIG=/Days before|Every month by|Campaigns \(|Campaign days|Search terms|Things that dropped|HEMERA team|Seasons/i;
 async function akLiveSummary(){let t='';try{t=await Promise.race([akCtx(),new Promise(r=>setTimeout(()=>r(''),1500))])}catch(e){}if(!t)return '';
  const S=akLiveSplit(t),small=S.filter(x=>!AKLV_BIG.test(x.h)),big=S.filter(x=>AKLV_BIG.test(x.h));
  return (small.map(x=>(x.h==='Summary'?'':'## '+x.h+'\n')+x.L.join('\n')).join('\n').slice(0,14000)+(big.length?'\n\n## More you can read with get_numbers\n'+big.map(x=>'- '+x.h.slice(0,90)).join('\n'):''))}
