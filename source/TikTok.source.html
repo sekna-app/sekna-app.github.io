@@ -24202,14 +24202,14 @@ function akModelSheet(){document.querySelector('.akx-sh')?.remove();let cur=0;tr
  o.innerHTML=`<div class="akx-c"><div class="akx-h"><span style="width:34px"></span><b>Select model</b><button type="button" onclick="this.closest('.akx-sh').remove()" aria-label="Close">✕</button></div>${AK_MODELS.map(([n,d],i)=>`<button type="button" class="akx-md${i===cur?' on':''}" data-i="${i}"><span><b>${n}</b><small>${d}</small></span>${i===cur?'<i>✓</i>':''}</button>`).join('')}</div>`;
  o.addEventListener('click',e=>{const b=e.target.closest('.akx-md');if(!b)return;try{localStorage.setItem('hm_ak_model',b.dataset.i)}catch(_){}o.remove();try{akKb()}catch(_){}try{akSfx('send')}catch(_){}});document.body.appendChild(o)}
 
-// v653 limit reached in the chat: the Claude-style card (B)
+// v653 limit reached in the chat: the Claude-style card (B); v778 no "Ask Ibrahim for more" button any more, it says when the limit resets
 function akLimCard(msg){const j=AKLIM.j||{},m=j.me||{};try{akLimRing(true)}catch(e){}
- return `<div class="ak-limc"><b>You've reached this week's limit</b><small>${m.msgWeek?`${m.msgWeek} of ${m.msgWeek} messages used. `:''}It resets on Thursday.</small><div class="akx-br"><i class="hot" style="width:100%"></i></div><button type="button" onclick="akLimMore(this)">Ask Ibrahim for more</button></div>`}
+ return `<div class="ak-limc"><b>You've reached this week's limit</b><small>${m.msgWeek?`${m.msgWeek} of ${m.msgWeek} messages used. `:''}${akResetTxt(j.week)}.</small><div class="akx-br"><i class="hot" style="width:100%"></i></div></div>`}
 function akLimMore(b){b.disabled=true;b.textContent='Sent ✓';akXLog((akMe().name||'Someone')+' asked for more Alexandra usage');try{serverCall('akAccessRequest',getAccessToken(),'more usage').catch(()=>{})}catch(e){}}
 
 // v653 calls used up (C): the call screen says so and offers to write instead
 function akLiveLimit(msg){akLiveRing(false);akLiveClean();const el=document.getElementById('akLive');if(!el)return;
- el.insertAdjacentHTML('beforeend',`<div class="aklv-lim"><span class="aklv-limf">${akAvIn()}</span><b>This week's call minutes are used</b><small>${akEsc(msg||'')}</small><div class="akx-br"><i class="hot" style="width:100%"></i></div><div class="aklv-limb"><button type="button" onclick="akLiveEnd()">Write to her instead</button><button type="button" class="g" onclick="akLimMore(this)">Ask for more</button></div></div>`)}
+ el.insertAdjacentHTML('beforeend',`<div class="aklv-lim"><span class="aklv-limf">${akAvIn()}</span><b>This week's call minutes are used</b><small>${akEsc(msg||'')}</small><div class="akx-br"><i class="hot" style="width:100%"></i></div><div class="aklv-limb"><button type="button" onclick="akLiveEnd()">Write to her instead</button></div></div>`)}
 
 // v654 Alexandra's daily story slide ("Alexandra's read"): her headline, one card, Why and Do, with a translate button;
 // on the last day of the month a second slide with her 3 moments. Written once a day on the server and shared.

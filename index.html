@@ -24004,12 +24004,12 @@ function akModelSheet(){document.querySelector('.akx-sh')?.remove();let cur=0;tr
 
 
 function akLimCard(msg){const j=AKLIM.j||{},m=j.me||{};try{akLimRing(true)}catch(e){}
- return `<div class="ak-limc"><b>You've reached this week's limit</b><small>${m.msgWeek?`${m.msgWeek} of ${m.msgWeek} messages used. `:''}It resets on Thursday.</small><div class="akx-br"><i class="hot" style="width:100%"></i></div><button type="button" onclick="akLimMore(this)">Ask Ibrahim for more</button></div>`}
+ return `<div class="ak-limc"><b>You've reached this week's limit</b><small>${m.msgWeek?`${m.msgWeek} of ${m.msgWeek} messages used. `:''}${akResetTxt(j.week)}.</small><div class="akx-br"><i class="hot" style="width:100%"></i></div></div>`}
 function akLimMore(b){b.disabled=true;b.textContent='Sent ✓';akXLog((akMe().name||'Someone')+' asked for more Alexandra usage');try{serverCall('akAccessRequest',getAccessToken(),'more usage').catch(()=>{})}catch(e){}}
 
 
 function akLiveLimit(msg){akLiveRing(false);akLiveClean();const el=document.getElementById('akLive');if(!el)return;
- el.insertAdjacentHTML('beforeend',`<div class="aklv-lim"><span class="aklv-limf">${akAvIn()}</span><b>This week's call minutes are used</b><small>${akEsc(msg||'')}</small><div class="akx-br"><i class="hot" style="width:100%"></i></div><div class="aklv-limb"><button type="button" onclick="akLiveEnd()">Write to her instead</button><button type="button" class="g" onclick="akLimMore(this)">Ask for more</button></div></div>`)}
+ el.insertAdjacentHTML('beforeend',`<div class="aklv-lim"><span class="aklv-limf">${akAvIn()}</span><b>This week's call minutes are used</b><small>${akEsc(msg||'')}</small><div class="akx-br"><i class="hot" style="width:100%"></i></div><div class="aklv-limb"><button type="button" onclick="akLiveEnd()">Write to her instead</button></div></div>`)}
 
 
 
