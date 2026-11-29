@@ -15249,19 +15249,22 @@ function nfShort(ms){
 }
 function nfFilter(f){NF.filter=f;NF.all=false;nfRender()}
 
-const NF_PL=[['all','All platforms','all'],['ar','Google · AR','g'],['usa','Google · US','g'],['tt','TikTok · US','t']];
+
+const NF_PL=[['all','All platforms','all'],['google','Google','g'],['tiktok','TikTok','t']];
+function nfPlOf(x){const a=nfAcc(x);return a==='tt'?'tiktok':a?'google':''}
+function nfAccSet(k){NF.acc=NF.acc===k?'all':k;NF.all=false;nfRender()}
 function nfAcc(x){const t=String(x.title||'');if(x.type==='tiktok'||x.account==='tt'||/^TikTok\b/i.test(t))return 'tt';if(x.account==='ar')return 'ar';if(x.account==='usa'||x.account==='us')return 'usa';return ''}
-function nfPl(){if(NF.pl==null){try{NF.pl=localStorage.getItem('sekna_nf_pl')||'all'}catch(e){NF.pl='all'}}return NF.pl}
+function nfPl(){if(NF.pl==null){try{NF.pl=localStorage.getItem('sekna_nf_pl')||'all'}catch(e){NF.pl='all'}}if(!['all','google','tiktok'].includes(NF.pl))NF.pl='all';return NF.pl}
 function nfPlSet(k){NF.pl=k;NF.dd=false;NF.all=false;try{localStorage.setItem('sekna_nf_pl',k)}catch(e){}nfRender()}
-function nfPlLogo(k){return k==='all'?'<span class="nf-pl all"></span>':`<img class="nf-pl" src="icons/alexandra/logo-${k==='tt'?'tiktok':'google'}.png?v=3" alt="">`}
+function nfPlLogo(k){return k==='all'?'<span class="nf-pl all"></span>':`<img class="nf-pl" src="icons/alexandra/logo-${k==='tiktok'?'tiktok':'google'}.png?v=3" alt="">`}
 function nfRender(){
  const body=document.getElementById('nfBody');if(!body||!document.getElementById('notifsOverlay').classList.contains('open'))return;
  if(NF.list===null){body.innerHTML=NF.err?`<div class="nf-empty"><b>⚠️</b>${esc(NF.err)}</div>`:'<div class="dx-empty"><span class="lab-spin dark"></span>Loading…</div>';return}
  if(!NF.list.length){body.innerHTML='<div class="nf-empty"><b>🔔</b>No notifications yet.</div>';return}
- const f=NF.filter||'all', seen=+(NF.openSeen||0), pl=nfPl(), onPl=x=>pl==='all'||nfAcc(x)===pl;
- const dd=`<div class="nf-dd"><button type="button" class="nf-ddb" aria-expanded="${!!NF.dd}" onclick="NF.dd=!NF.dd;nfRender()">${nfPlLogo(pl)}<b>${(NF_PL.find(x=>x[0]===pl)||NF_PL[0])[1]}</b><em>${NF.list.filter(onPl).length} ▾</em></button>${NF.dd?`<div class="nf-ddm">${NF_PL.map(([k,l])=>`<button type="button" class="${pl===k?'on':''}" onclick="nfPlSet('${k}')">${nfPlLogo(k)}<b>${l}</b><i>${NF.list.filter(x=>k==='all'||nfAcc(x)===k).length}</i></button>`).join('')}</div>`:''}</div>`;
+ const f=NF.filter||'all', seen=+(NF.openSeen||0), pl=nfPl(), ac=NF.acc||'all', onPl=x=>(pl==='all'||nfPlOf(x)===pl)&&(ac==='all'||(ac==='ar'?nfAcc(x)==='ar':['usa','tt'].includes(nfAcc(x))));
+ const dd=`<div class="nf-dd"><button type="button" class="nf-ddb" aria-expanded="${!!NF.dd}" onclick="NF.dd=!NF.dd;nfRender()">${nfPlLogo(pl)}<b>${(NF_PL.find(x=>x[0]===pl)||NF_PL[0])[1]}</b><em>${NF.list.filter(onPl).length} ▾</em></button>${NF.dd?`<div class="nf-ddm">${NF_PL.map(([k,l])=>`<button type="button" class="${pl===k?'on':''}" onclick="nfPlSet('${k}')">${nfPlLogo(k)}<b>${l}</b><i>${NF.list.filter(x=>k==='all'||nfPlOf(x)===k).length}</i></button>`).join('')}</div>`:''}</div>`;
  const has=g=>g==='all'||NF.list.some(x=>onPl(x)&&(NF_GROUP[x.type]||'data')===g);
- const chips=`<div class="nf-fs">${NF_FILTERS.filter(([k])=>has(k)).map(([k,l])=>`<button type="button" class="${f===k?'on':''}" onclick="nfFilter('${k}')">${l}</button>`).join('')}</div>`;
+ const chips=`<div class="nf-fs">${NF_FILTERS.filter(([k])=>has(k)).map(([k,l])=>`<button type="button" class="${f===k&&(k!=='all'||ac==='all')?'on':''}" onclick="${k==='all'?"NF.acc='all';":''}nfFilter('${k}')">${l}</button>`+(k==='all'?[['ar','AR'],['usa','US']].map(([a,t])=>`<button type="button" class="nf-ac${ac===a?' on':''}" onclick="nfAccSet('${a}')">${t}</button>`).join(''):'')).join('')}</div>`;
  const list=NF.list.filter(x=>onPl(x)&&(f==='all'||(NF_GROUP[x.type]||'data')===f)), shown=NF.all?list:list.slice(0,20);
  
  const nfDay=ms=>{const d=new Date(ms),t=new Date();const k=x=>x.getFullYear()+'-'+x.getMonth()+'-'+x.getDate();const y=new Date(t);y.setDate(t.getDate()-1);return k(d)===k(t)?'TODAY':k(d)===k(y)?'YESTERDAY':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).toUpperCase()};
