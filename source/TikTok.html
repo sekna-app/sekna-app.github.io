@@ -11119,6 +11119,11 @@ body.dark-mode .ak-go{background:#151a22;color:#9db7ff}
 .ak-ring{position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;animation:akRing 1.1s ease-out 3}
 @keyframes akRing{0%{box-shadow:0 0 0 0 rgba(226,184,116,.7)}100%{box-shadow:0 0 0 14px rgba(226,184,116,0)}}
 @media (prefers-reduced-motion:reduce){.ak-ring{animation:none}.ak-hit{transform:none}}
+/* v793 day by day in one small table; several campaigns lit one after the other */
+.akr-days{overflow-x:auto;margin-top:4px}.akr-days table{width:100%;border-collapse:collapse;font:700 12px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.akr-days th{font-size:9.5px;font-weight:900;letter-spacing:.06em;color:#8a93a8;text-align:right;padding:4px 6px;text-transform:uppercase}.akr-days th:first-child,.akr-days td:first-child{text-align:left}
+.akr-days td{text-align:right;padding:5px 6px;border-top:1px solid rgba(20,40,110,.07);white-space:nowrap}.akr-days td:last-child{font-weight:900}
+.ak-ring.one{animation-iteration-count:1}
 /* v772 the closed button in the owner's pick "Logo orbit": the platform logos stacked */
 .nf-stk{display:flex;align-items:center}.nf-stk .nf-pl{width:24px;height:24px;box-shadow:0 0 0 2px #fff}.nf-stk .nf-pl+.nf-pl{margin-left:-8px}
 .nf-pl{width:18px;height:18px;border-radius:50%;object-fit:contain;background:#fff;flex:none}.nf-pl.all{display:inline-block;background:linear-gradient(135deg,#2c4fb8,#a66cff)}
@@ -12709,7 +12714,7 @@ function akRowByUrl(u){const k=akUrlKey(u);return ((AK.assets&&AK.assets.rows)||
 
 
 function akGoSplit(t){t=String(t||'');const m=/\n?\[\[\s*GO\s*\]\]\s*(\{[^\n]*\})/.exec(t);let go=null;if(m){try{go=JSON.parse(m[1])}catch(e){}t=(t.slice(0,m.index)+t.slice(m.index+m[0].length)).trim()}return {text:t,go}}
-function akGoBtn(go){if(!go||!go.s)return '';const lab=go.s==='day'?'Open in Days':go.s==='month'?'Open in Reports Studio':'Open in Campaign Performance';return `<button type="button" class="ak-go" data-go="${akEsc(JSON.stringify(go))}" onclick="akGo(this)"><span>${lab}</span><i>›</i></button>`}
+function akGoBtn(go,k){if(!go||!go.s)return '';const lab=go.s==='day'?'Open in Days':go.s==='month'?'Open in Reports Studio':'Open in Campaign Performance';return `<button type="button" class="ak-go${k?' ak-gc':''}"${k?` data-k="${k}"`:''} data-go="${akEsc(JSON.stringify(go))}" onclick="akGo(this)"><span>${lab}</span><i>›</i></button>`}
 function akSpot(el,box){if(!el)return false;el.scrollIntoView({block:'center',behavior:'smooth'});
  setTimeout(()=>{document.querySelectorAll('.ak-hit').forEach(x=>{x.classList.remove('ak-hit');x.querySelector(':scope>.ak-ring')?.remove()});
   if(box)box.classList.add('ak-dim');el.classList.add('ak-hit');el.insertAdjacentHTML('beforeend','<span class="ak-ring" aria-hidden="true"></span>');
@@ -12737,9 +12742,15 @@ async function akGo(btn){let go=null;try{go=JSON.parse(btn.dataset.go||'')}catch
   CPS.types=ids.length===1?[d.c[ids[0]][1]]:[];switchDashboardTab('camp');try{renderCamp()}catch(e){}await wait(350);
   const rng=go.f===go.t||!go.t?fd(go.f):fd(go.f)+' – '+fd(go.t);
   if(!ids.length){window.scrollTo(0,0);return}
-  const el=document.querySelector('#cpBody .cp-c3[onclick="cpOpen('+ids[0]+')"]');
-  akSpot(el,document.getElementById('cpBody'))}}
-function akAnswer(t){const g0=akGoSplit(t);return akAnswer_(g0.text)+akGoBtn(g0.go)}
+  const box=document.getElementById('cpBody'),els=ids.map(i=>document.querySelector('#cpBody .cp-c3[onclick="cpOpen('+i+')"]')).filter(Boolean);
+  if(els.length<2){akSpot(els[0],box);return}
+  
+  for(let i=0;i<els.length;i++){const el=els[i];el.scrollIntoView({block:'center',behavior:'smooth'});await wait(450);box.classList.add('ak-dim');document.querySelectorAll('.ak-hit').forEach(x=>{x.classList.remove('ak-hit');x.querySelector(':scope>.ak-ring')?.remove()});
+   el.classList.add('ak-hit');el.insertAdjacentHTML('beforeend','<span class="ak-ring one" aria-hidden="true"></span>');await wait(1500)}
+  await wait(600);box.classList.remove('ak-dim');document.querySelectorAll('.ak-hit').forEach(x=>{x.classList.remove('ak-hit');x.querySelector(':scope>.ak-ring')?.remove()})}}
+function akAnswer(t){const g0=akGoSplit(t);let h=akAnswer_(g0.text);const go=g0.go;if(!go)return h;
+ const card=/class="ak-go ak-gc"/.test(h);if(/data-k="month"/.test(h))return h;if(card&&!(go.c&&go.c.length))return h;
+ if(card)h=h.replace(/<button type="button" class="ak-go ak-gc"[\s\S]*?<\/button>/g,'');return h+akGoBtn(go)}
 function akAnswer_(t){const sm=akSmartSplit(t);t=sm.text;const as=akActSplit(t);t=as.text;const cs=akCardsSplit(t),act=as.act?akActCard(as.act):'';if(cs.cards)return akAnswer0(cs.text)+akCardsHtml(cs.cards)+act+sm.html;return akAnswer0(cs.text)+act+sm.html}
 function akAnswer0(t){
  const out=[],U=/https?:\/\/[^\s<>"')]+/g;
@@ -22275,10 +22286,10 @@ async function akCtx0(acc){const L=[];
 
 
 function akCardsSplit(t){t=String(t||'');const mm=/\[\[\s*CARDS\s*\]\]?/i.exec(t);if(!mm)return {text:t};const i=mm.index;let cards=null;
- try{const j=t.slice(i+mm[0].length).replace(/```(json)?/g,'');const o=j.indexOf('{'),c=j.lastIndexOf('}');if(o>=0&&c>o){const a=JSON.parse('['+j.slice(o,c+1)+']');if(Array.isArray(a))cards=a.filter(x=>x&&x.v!=null).slice(0,8)}}catch(e){}
+ try{const j=t.slice(i+mm[0].length).replace(/```(json)?/g,'');const o=j.indexOf('{'),c=j.lastIndexOf('}');if(o>=0&&c>o){const a=JSON.parse('['+j.slice(o,c+1)+']');if(Array.isArray(a))cards=a.filter(x=>x&&(x.v!=null||x.k==='days'&&Array.isArray(x.rows))).slice(0,8)}}catch(e){}
  return {text:t.slice(0,i).trim(),cards:cards&&cards.length?cards:null}}
 function akCardsHtml(cs){if(cs.some(c=>c&&c.k))return `<div class="akr-list">${cs.map(c=>akRC(c)).join('')}</div>${(()=>{const D8=x=>/^\d{4}-\d\d-\d\d$/.test(String(x||'')),mc=cs.find(c=>c&&c.k==='month'&&/^\d{4}-\d\d$/.test(String(c.month||''))),tc=cs.find(c=>c&&c.k==='type'&&c.ch),dc=cs.find(c=>c&&c.k==='date'&&D8(c.date));
-  return mc?akGoBtn({s:'month',m:mc.month,vs:/^\d{4}-\d\d$/.test(String(mc.vs||''))?mc.vs:''}):tc?akGoBtn({s:'type',ch:String(tc.ch),f:D8(tc.from)?tc.from:'',t:D8(tc.to)?tc.to:(D8(tc.from)?tc.from:'')}):dc?akGoBtn({s:'day',d:dc.date}):''})()}<span class="ak-ncs">From the dashboard · ${akEsc((DASH_DATA&&DASH_DATA.account&&DASH_DATA.account.shortLabel)||'')}</span>`;const one=cs.length===1;return `<div class="ak-nc${one?' one':''}">${cs.map(c=>{const d=c.d==='up'?'up':c.d==='down'?'dn':'';
+  return mc?akGoBtn({s:'month',m:mc.month,vs:/^\d{4}-\d\d$/.test(String(mc.vs||''))?mc.vs:''},'month'):tc?akGoBtn({s:'type',ch:String(tc.ch),f:D8(tc.from)?tc.from:'',t:D8(tc.to)?tc.to:(D8(tc.from)?tc.from:'')},'type'):dc?akGoBtn({s:'day',d:dc.date},'day'):''})()}<span class="ak-ncs">From the dashboard · ${akEsc((DASH_DATA&&DASH_DATA.account&&DASH_DATA.account.shortLabel)||'')}</span>`;const one=cs.length===1;return `<div class="ak-nc${one?' one':''}">${cs.map(c=>{const d=c.d==='up'?'up':c.d==='down'?'dn':'';
  
  const vs=String(c.v).split(/\s+vs\.?\s+/i),big=vs[0],was=vs.length>1?vs.slice(1).join(' vs '):'';
  return `<div class="ak-ncc"><small>${akEsc(String(c.l||''))}</small><b>${akEsc(big)}</b>${was?`<span class="ak-ncv">vs ${akEsc(was)}</span>`:''}${c.p?`<span class="ak-ncp ${d}">${akEsc(String(c.p))}</span>`:''}${c.s?`<em>${akEsc(String(c.s))}</em>`:''}</div>`}).join('')}</div><span class="ak-ncs">From the dashboard · ${akEsc((DASH_DATA&&DASH_DATA.account&&DASH_DATA.account.shortLabel)||'')}</span>`}
@@ -24185,6 +24196,7 @@ function akRC(c){c=c||{};const k=String(c.k||''),d=c.d==='up'?'up':c.d==='down'?
  else if(k==='type'){let ic='';try{ic=chgIco(c.ch||'',30)}catch(e){}body=`<div class="akr-h">${ic}<div>${c.l?`<small>${E(c.l)}</small>`:`<small>${E(String(c.ch||'').toUpperCase())}</small>`}<div><b>${E(c.v)}</b> ${c.s?`<span class="akr-sub">${E(c.s)}</span>`:''}${pill}</div></div></div>`}
  else if(k==='date'){const t=Date.parse(String(c.date||'')+'T12:00:00Z'),dt=isFinite(t)?new Date(t):null,mo=dt?dt.toLocaleDateString('en-GB',{month:'short',timeZone:'UTC'}).toUpperCase():'',dd=dt?dt.getUTCDate():'';
   body=`<div class="akr-h"><span class="akr-cal"><i>${mo}</i><b>${dd}</b></span><div>${c.l?`<small>${E(c.l)}</small>`:''}<div><b>${E(c.v)}</b> ${c.s?`<span class="akr-sub">${E(c.s)}</span>`:''}</div></div></div>`}
+ else if(k==='days'){const R=(Array.isArray(c.rows)?c.rows:[]).slice(0,62).filter(r=>Array.isArray(r));body=`${L}<div class="akr-days"><table><thead><tr><th>Day</th><th>Spend</th><th>Value</th><th>Conv</th><th>ROAS</th></tr></thead><tbody>${R.map(r=>`<tr>${[0,1,2,3,4].map(j=>`<td>${E(r[j])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
  else if(k==='season')body=`<div class="akr-h"><span class="akr-em">${E(c.e||'📅')}</span><div>${L}<div><b class="m">${E(c.v)}</b></div>${c.s?`<span class="akr-sub">${E(c.s)}</span>`:''}</div></div>`;
  else if(k==='ly')body=`${L}<div class="akr-ly"><div><i>${E(c.ay||'Last year')}</i><b class="o">${E(c.a)}</b></div><div><i class="g">TODAY</i><b>${E(c.b||c.v)} ${pill}</b></div></div>`;
  else if(k==='person'){const ini=String(c.name||'?').split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCase();let av='';try{const P=((typeof PFP!=='undefined'&&PFP.people)||[]).find(x=>String(x.name||'').toLowerCase()===String(c.name||'').toLowerCase());if(P&&P.avatar&&/^data:image|^https?:/.test(P.avatar))av=`<img src="${akEsc(P.avatar)}" alt="">`}catch(e){}
