@@ -189,6 +189,8 @@ const AK_TOOLS = [{ functionDeclarations: [
 ] }];
 const AK_TOOL_RULES = '# Campaign numbers (tools)\n- Every number about a campaign (or campaigns) on a day or period comes from campaign_numbers or top_campaigns. Never take a campaign number from anywhere else and never estimate one. Read the money exactly as the tool writes it.\n- Understand the conversation: "it", "this campaign", "and yesterday?", "and the month before?" refer to what was said before. Pick the dates yourself (today is given below) and call the tool.\n- If the name could be several campaigns, call find_campaigns or answer for the matches and say which is which. If the tool says there is no data for a day, say so plainly.\n- After the numbers, add one short useful remark (for example how it compares with the period before) only when you have that number from a tool.';
 const AK_NUM_RE = /حمل|campaign|roas|رواس|صرف|انفاق|إنفاق|قيم|تحويل|conv|spend|value|أداء|اداء|أدا|ادا|أحسن|احسن|أسوأ|اسوأ|أوحش|اوحش|قارن|مقارن|امبارح|أمس|يوم|شهر|اسبوع|أسبوع|pmax|search|brand|dsa|demand|video|youtube|غز|زكا|ايتام|أيتام|صدق|مياه|\d/i;
+// v788 a date or a campaign in the question (or in the question before, for a short follow-up): she must call a tool first
+const AK_FORCE_RE = /حمل|campaign|pmax|بيرفورمانس|بيرفورمنس|سيرش|براند|search|brand|dsa|demand|video|يوم|امبارح|إمبارح|أمس|اسبوع|أسبوع|الشهر|\b20\d\d\b|\d{1,2}\s*[\/.\-]\s*\d{1,2}|يناير|فبراير|مارس|ابريل|أبريل|مايو|يونيو|يوليو|اغسطس|أغسطس|سبتمبر|اكتوبر|أكتوبر|نوفمبر|ديسمبر|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|yesterday|last week|last month/i;
 function akNz(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
 function akCampIdx(data) { const ix = (data.c || []).map(() => []); Object.keys(data.d || {}).sort().forEach(k => { const a = data.d[k]; for (let i = 0; i + 5 < a.length; i += 6) if (ix[a[i]]) ix[a[i]].push([k, a[i + 1], a[i + 2], a[i + 3], a[i + 4], a[i + 5]]); }); return ix; }
 function akSumRows(rows, a, b) { const t = { sp: 0, im: 0, cl: 0, cv: 0, va: 0 }; (rows || []).forEach(r => { if (r[0] < a || r[0] > b) return; t.sp += r[1]; t.im += r[2]; t.cl += r[3]; t.cv += r[4]; t.va += r[5]; }); t.ro = t.sp ? t.va / t.sp : 0; return t; }
@@ -270,18 +272,20 @@ async function ask(req, res, b, who, opts) {
         const cur = { s: String((b.cur && b.cur.s) || '£').slice(0, 4), k: Math.min(1000, Math.max(0.001, Number(b.cur && b.cur.k) || 1)) };
         const turl = String(p.url || '').replace(/:streamGenerateContent.*$/, ':generateContent').replace(/\?alt=sse$/, '');
         const contents = payload.contents.slice();
-        const tp = { system_instruction: { parts: [{ text: sys + '\n\n' + AK_TOOL_RULES + '\nThe campaign data runs to ' + data.latest + '.' }] }, contents, tools: AK_TOOLS, generationConfig: { temperature: 0.2, maxOutputTokens: 3000, thinkingConfig: { thinkingBudget: deep ? 4096 : 1536 } } };
+        const prevQ = (Array.isArray(b.history) ? b.history : []).filter(x => x && x.role === 'user').map(x => String(x.text || '')).slice(-1)[0] || '';
+        const force = AK_FORCE_RE.test(q0) || (q0.length < 90 && AK_FORCE_RE.test(prevQ));
+        const tp = { system_instruction: { parts: [{ text: AK_TOOL_RULES + '\n- Day-by-day numbers for every campaign are NOT in the dashboard summary below; they come only from the tools (data runs to ' + data.latest + ').\n\n' + sys }] }, contents, tools: AK_TOOLS, tool_config: { function_calling_config: { mode: force ? 'ANY' : 'AUTO' } }, generationConfig: { temperature: 0.2, maxOutputTokens: 3000, thinkingConfig: { thinkingBudget: deep ? 4096 : 1536 } } };
         let text = '', calls = 0;
         for (let round = 0; round < 4 && !text; round++) {
           let rr = null; for (let k2 = 0; k2 < keys.length; k2++) { rr = await fetch(turl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': keys[k2] }, body: JSON.stringify(tp) }); if (rr.status === 429 || rr.status >= 500) continue; break; }
           if (!rr || !rr.ok) throw new Error('gemini ' + (rr && rr.status) + ' ' + (rr ? (await rr.text().catch(() => '')).slice(0, 200) : ''));
           const j = await rr.json(), cand = (j.candidates || [])[0] || {}, parts = (cand.content || {}).parts || [], fc = parts.filter(x => x.functionCall);
           if (!fc.length) { text = parts.filter(x => !x.thought).map(x => x.text || '').join('').trim(); break; }
-          calls += fc.length; contents.push(cand.content);
+          calls += fc.length; contents.push(cand.content); tp.tool_config = { function_calling_config: { mode: 'AUTO' } };
           contents.push({ role: 'user', parts: fc.map(x => ({ functionResponse: { name: x.functionCall.name, response: { result: akRunTool(x.functionCall.name, x.functionCall.args, data, cur) } } })) });
         }
         if (text) {
-          last.step = 'tools ' + calls; res.status(200); res.set('Content-Type', 'text/plain; charset=utf-8'); res.set('X-Ak', 'stream'); res.write(text);
+          last.step = 'tools ' + calls + (force ? ' forced' : ''); res.status(200); res.set('X-Ak-Tools', String(calls)); res.set('Content-Type', 'text/plain; charset=utf-8'); res.set('X-Ak', 'stream'); res.write(text);
           try { await memLearn(email, text, tt); } catch (e) {}
           await count(o => { o.n++; }); try { await (async () => { const s = (await conf()).secret; await scriptPost({ action: 'used', secret: s, email, name }); })(); } catch (e) {}
           last.ms = Date.now() - t0; res.end(); return;
