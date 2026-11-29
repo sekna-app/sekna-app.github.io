@@ -10610,6 +10610,7 @@ html:not(.desktop-site-mode){touch-action:pan-x pan-y}
 .ak-swva{width:22px;height:22px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1.5px #E2B874;display:grid;place-items:center;background:#203C8E}.ak-swva img,.ak-swva svg{width:100%;height:100%;object-fit:cover}
 .ak-swvw{display:flex;align-items:center;gap:2px;height:14px}.ak-swvw b{width:2.5px;border-radius:2px;background:#E2B874;animation:akSwWv .6s ease-in-out infinite alternate}.ak-swvw b:nth-child(2){animation-delay:.1s}.ak-swvw b:nth-child(3){animation-delay:.2s}.ak-swvw b:nth-child(4){animation-delay:.3s}.ak-swvw b:nth-child(5){animation-delay:.15s}
 .ak-swvc.w .ak-swvw b{animation:none;height:3px;opacity:.6}
+#akSwG{position:fixed;z-index:2147480100;pointer-events:none;transition:box-shadow .2s}
 #akSwO{position:fixed;z-index:2147480200;pointer-events:none}#akSwO .ak-swvf{position:absolute;inset:-3px;border-radius:inherit}#akSwO .ak-swvc{position:absolute;right:12px;top:-34px;pointer-events:auto}
 
 /* v762 the owner's picks: the frame is a turning aurora edge (blue, violet, pink, aqua) with a soft glow; the chip is an Aurora pill (flowing colours, white bars) */
@@ -10626,8 +10627,8 @@ html:not(.desktop-site-mode){touch-action:pan-x pan-y}
 .ak-swm.ak-swb:after{content:"";position:absolute;left:var(--ax,50%);bottom:-7px;width:14px;height:14px;margin-left:-7px;background:#8466f3;transform:rotate(45deg);border-radius:3px}
 .ak-swm.ak-swb.below:after{bottom:auto;top:-7px;background:#6f8bff}
 .ak-swm.ak-swb .ak-swmb button.p .ak-swmr{width:40px;height:40px}.ak-swm.ak-swb .ak-swmb button.p .ak-swmp{width:35px;height:35px}
-.ak-swlift{transform:scale(1.03)!important;box-shadow:0 0 0 3px #fff,0 10px 26px rgba(20,30,70,.25)!important;position:relative;z-index:30;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s!important}
-.ak-swrdy{box-shadow:0 0 0 3px #7aa2ff!important}
+.ak-swlift{transform:translateY(-4px)!important;position:relative;z-index:30;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s!important}
+
 .ak-swm>b{font:800 13px Inter,system-ui,sans-serif}
 .ak-swmr{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;flex:none;background:conic-gradient(#F2D38F,#5EE0A0,#7AA2FF,#F2A3D0,#F2D38F);animation:akSwSpin 4s linear infinite}
 .ak-swmp{width:53px;height:53px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #fff;display:grid;place-items:center;background:#203C8E;animation:akSwSpin 4s linear infinite reverse}.ak-swmp img,.ak-swmp svg{width:100%;height:100%;object-fit:cover}
@@ -23586,8 +23587,8 @@ function akSwMark(el){akSwSpeakOff();AKSWV.el=el;const c=akSwOv(el,false);c.oncl
  document.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.id)return;const x=e.clientX-st.x,y=e.clientY-st.y;
   if(!st.go){if(Math.abs(y)>14||x<-10){st=null;return}if(x>16&&x>Math.abs(y)*1.6){st.go=true;try{if(st.hit.extra)st.hit.extra()}catch(_){}document.body.classList.add('ak-swiping');try{getSelection().removeAllRanges()}catch(e){}}else return}
   
-  st.dx=Math.max(0,Math.min(196,x*.92));const el=st.hit.el;el.style.transition='none';el.style.transform=`translateX(${Math.min(36,st.dx*.32).toFixed(1)}px)`;el.classList.toggle('ak-swrdy',st.dx>=TH)},{passive:true});
- const end=()=>{if(!st)return;const s0=st;st=null;document.body.classList.remove('ak-swiping');const el=s0.hit.el;const ok=s0.go&&s0.dx>=TH;el.style.transition='transform .32s cubic-bezier(.2,.8,.2,1)';el.style.transform='';el.classList.remove('ak-swrdy');
+  st.dx=Math.max(0,Math.min(196,x*.92));const el=st.hit.el;el.style.transition='none';{const k=Math.min(1,st.dx/TH);el.style.transform=`translateX(${Math.min(36,st.dx*.32).toFixed(1)}px) translateY(${(-4*k).toFixed(1)}px)`;akSwGlow(el,k)}el.classList.toggle('ak-swrdy',st.dx>=TH)},{passive:true});
+ const end=()=>{if(!st)return;const s0=st;st=null;document.body.classList.remove('ak-swiping');const el=s0.hit.el;const ok=s0.go&&s0.dx>=TH;el.style.transition='transform .32s cubic-bezier(.2,.8,.2,1)';el.style.transform='';if(!ok)akSwGlow(null,0);el.classList.remove('ak-swrdy');
   if(!s0.go){return}el.dataset.akSw='1';setTimeout(()=>{delete el.dataset.akSw},400);
   if(s0.dx>=TH){if(navigator.vibrate)try{navigator.vibrate(18)}catch(e){}akSwMenu(s0.hit)}else akSwPillOff()};
  document.addEventListener('pointerup',end,{passive:true});document.addEventListener('pointercancel',end,{passive:true});
@@ -23601,7 +23602,12 @@ function akSwPillAt(el,k,dx,anim){const p=document.getElementById('akSwP');if(!p
  p.classList.toggle('ready',k>=1);const sm=p.querySelector('small');if(sm&&!p.classList.contains('go'))sm.textContent=k>=1?'release':'keep pulling';
  p.style.setProperty('--k',Math.min(1,k).toFixed(2))}
  
-function akSwMenuOff(){const m=document.getElementById('akSwM');if(!m)return;const el=m._el;m.classList.remove('on');if(el)el.classList.remove('ak-swlift');setTimeout(()=>m.remove(),220);removeEventListener('scroll',akSwMenuOff,true)}
+
+function akSwGlow(el,k){let g=document.getElementById('akSwG');if(!el||k<=0){if(g){cancelAnimationFrame(g._raf);g.remove()}return}
+ if(!g){g=document.createElement('div');g.id='akSwG';document.body.appendChild(g)}g._el=el;g.style.borderRadius=getComputedStyle(el).borderRadius||'18px';
+ g.style.boxShadow=`0 ${(8+14*k).toFixed(0)}px ${(22+24*k).toFixed(0)}px rgba(70,80,200,${(.12+.24*k).toFixed(2)}),0 0 ${(34*k).toFixed(0)}px ${(6*k).toFixed(0)}px rgba(140,110,255,${(.45*k).toFixed(2)})`;
+ if(!g._raf){const pos=()=>{const e=g._el;if(!e||!document.body.contains(e)){akSwGlow(null,0);return}const r=e.getBoundingClientRect();g.style.left=r.left+'px';g.style.top=r.top+'px';g.style.width=r.width+'px';g.style.height=r.height+'px';g._raf=requestAnimationFrame(pos)};pos()}}
+function akSwMenuOff(){const m=document.getElementById('akSwM');if(!m)return;const el=m._el;m.classList.remove('on');if(el){el.classList.remove('ak-swlift')}akSwGlow(null,0);setTimeout(()=>m.remove(),220);removeEventListener('scroll',akSwMenuOff,true)}
 
 function akSwMenu(hit){akSwPillOff(true);akSwMenuOff();const el=hit.el;el.style.transform='';el.classList.add('ak-swlift');
  const m=document.createElement('div');m.id='akSwM';m.className='ak-swm ak-swb';m._el=el;m._hit=hit;
@@ -23610,6 +23616,9 @@ function akSwMenu(hit){akSwPillOff(true);akSwMenuOff();const el=hit.el;el.style.
  let left=Math.max(10,Math.min(innerWidth-w-10,cx-w/2)),top=r.top-h-14,below=false;if(top<hd+6){top=Math.min(r.bottom+14,innerHeight-h-90);below=true}
  m.classList.toggle('below',below);m.style.left=left+'px';m.style.top=top+'px';m.style.setProperty('--ax',Math.max(18,Math.min(w-18,cx-left))+'px');
  requestAnimationFrame(()=>m.classList.add('on'));
+ 
+ akSwGlow(el,1);
+ m.querySelectorAll('.ak-swmb button').forEach((b,i)=>{try{b.animate([{opacity:0,transform:'translateY(14px) scale(.7)'},{opacity:1,transform:'none'}],{duration:320,delay:120+i*90,easing:'cubic-bezier(.2,.9,.25,1.2)',fill:'backwards'})}catch(e){}});
  setTimeout(()=>{addEventListener('scroll',akSwMenuOff,true)},350);
  setTimeout(()=>{document.addEventListener('pointerdown',function f(e){if(e.target.closest&&e.target.closest('#akSwM'))return;document.removeEventListener('pointerdown',f,true);akSwMenuOff()},true)},60)}
 function akSwMenuGo(k){const m=document.getElementById('akSwM');if(!m)return;const hit=m._hit;akSwMenuOff();if(k===1){setTimeout(()=>akSwCall(hit),280);return}if(k===3){setTimeout(()=>akSwChat(hit),280);return}setTimeout(()=>akSwSpeak(hit),300)}
