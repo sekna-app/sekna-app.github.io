@@ -275,17 +275,18 @@ async function ask(req, res, b, who, opts) {
         const prevQ = (Array.isArray(b.history) ? b.history : []).filter(x => x && x.role === 'user').map(x => String(x.text || '')).slice(-1)[0] || '';
         const force = AK_FORCE_RE.test(q0) || (q0.length < 90 && AK_FORCE_RE.test(prevQ));
         const tp = { system_instruction: { parts: [{ text: AK_TOOL_RULES + '\n- Day-by-day numbers for every campaign are NOT in the dashboard summary below; they come only from the tools (data runs to ' + data.latest + ').\n\n' + sys }] }, contents, tools: AK_TOOLS, tool_config: { function_calling_config: { mode: force ? 'ANY' : 'AUTO' } }, generationConfig: { temperature: 0.2, maxOutputTokens: 3000, thinkingConfig: { thinkingBudget: deep ? 4096 : 1536 } } };
-        let text = '', calls = 0;
+        let text = '', calls = 0, go = null;
         for (let round = 0; round < 4 && !text; round++) {
           let rr = null; for (let k2 = 0; k2 < keys.length; k2++) { rr = await fetch(turl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': keys[k2] }, body: JSON.stringify(tp) }); if (rr.status === 429 || rr.status >= 500) continue; break; }
           if (!rr || !rr.ok) throw new Error('gemini ' + (rr && rr.status) + ' ' + (rr ? (await rr.text().catch(() => '')).slice(0, 200) : ''));
           const j = await rr.json(), cand = (j.candidates || [])[0] || {}, parts = (cand.content || {}).parts || [], fc = parts.filter(x => x.functionCall);
           if (!fc.length) { text = parts.filter(x => !x.thought).map(x => x.text || '').join('').trim(); break; }
           calls += fc.length; contents.push(cand.content); tp.tool_config = { function_calling_config: { mode: 'AUTO' } };
+          fc.forEach(x => { const fa = x.functionCall.args || {}; if (/^(campaign_numbers|top_campaigns)$/.test(x.functionCall.name) && fa.from) { const ids = x.functionCall.name === 'campaign_numbers' && fa.campaign ? akMatch(data, fa.campaign).slice(0, 6) : []; go = { s: 'camp', f: String(fa.from).slice(0, 10), t: String(fa.to || fa.from).slice(0, 10), c: ids.map(i => data.c[i][0]) }; } });
           contents.push({ role: 'user', parts: fc.map(x => ({ functionResponse: { name: x.functionCall.name, response: { result: akRunTool(x.functionCall.name, x.functionCall.args, data, cur) } } })) });
         }
         if (text) {
-          last.step = 'tools ' + calls + (force ? ' forced' : ''); res.status(200); res.set('X-Ak-Tools', String(calls)); res.set('Content-Type', 'text/plain; charset=utf-8'); res.set('X-Ak', 'stream'); res.write(text);
+          last.step = 'tools ' + calls + (force ? ' forced' : ''); res.status(200); res.set('X-Ak-Tools', String(calls)); res.set('Content-Type', 'text/plain; charset=utf-8'); res.set('X-Ak', 'stream'); res.write(text + (go ? '\n[[GO]] ' + JSON.stringify(go) : ''));
           try { await memLearn(email, text, tt); } catch (e) {}
           await count(o => { o.n++; }); try { await (async () => { const s = (await conf()).secret; await scriptPost({ action: 'used', secret: s, email, name }); })(); } catch (e) {}
           last.ms = Date.now() - t0; res.end(); return;
