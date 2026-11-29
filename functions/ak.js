@@ -78,35 +78,37 @@ const UU = 'server/ak-users-usage', NOTES = 'server/ak-notes', ALOG = 'server/ak
 // v663 the TikTok page's Alexandra (plat: 'tiktok') keeps her own notes, log and memory and knows only TikTok; Google's are untouched.
 const TTS = b => (b && b.plat === 'tiktok' ? '-tt' : '');
 const TT_RULES = '# TikTok mode\nThis chat is on the TikTok page of HEMERA (TikTok Ads · Human Appeal US, in US dollars). Everything you know here is TikTok: the numbers below are TikTok only. Conversions and value are CTA (click-through) ones, which is what the team works with on TikTok, and ROAS is CTA value ÷ spend. The campaign types are Partnership, Sales, Catalog and Reach (Reach is called Awareness in the sheet). You know nothing about Google Ads on this page: never mention Google Ads numbers, Search, PMax or other Google types; if the person asks about Google, tell them to open the Google page of HEMERA and ask you there.';
-const LIM_DEF = { msgDay: 80, callWeek: 60 }; // messages per day, call minutes per week
+const LIM_DEF = { msgWeek: 500, callWeek: 60 }; // v768 messages per week (like calls), call minutes per week; weeks start Thursday
 const ekey = e => String(e || '').toLowerCase().replace(/\./g, ',');
 const dayKey = () => new Date(Date.now() + 4 * 36e5).toISOString().slice(0, 10); // Muscat day
 function weekKey() { const d = new Date(Date.now() + 4 * 36e5); const back = (d.getUTCDay() + 7 - 4) % 7; d.setUTCDate(d.getUTCDate() - back); return d.toISOString().slice(0, 10); } // weeks start Thursday
 async function uuGet() { return (await fsGet(UU).catch(() => null)) || {}; }
-function limFor(u, email) { const per = ((u.limits || {}).per || {})[ekey(email)] || {}; const base = Object.assign({}, LIM_DEF, (u.limits || {}).base || {}); return { msgDay: per.msgDay != null ? per.msgDay : base.msgDay, callWeek: per.callWeek != null ? per.callWeek : base.callWeek }; }
+// an older daily limit counts as seven days' worth until the owner sets a weekly one
+const wk = o => (o.msgWeek != null ? o.msgWeek : o.msgDay != null ? o.msgDay * 7 : null);
+function limFor(u, email) { const per = ((u.limits || {}).per || {})[ekey(email)] || {}, bb = (u.limits || {}).base || {}, base = wk(bb) != null ? wk(bb) : LIM_DEF.msgWeek; return { msgWeek: wk(per) != null ? wk(per) : base, callWeek: per.callWeek != null ? per.callWeek : (bb.callWeek != null ? bb.callWeek : LIM_DEF.callWeek) }; }
 async function uuBump(email, f) { const d = dayKey(), w = weekKey(), k = ekey(email);
   await fsUpdate(UU, u => { u = u || {}; u.d = u.d || {}; u.w = u.w || {}; const dd = u.d[d] = u.d[d] || {}, ww = u.w[w] = u.w[w] || {};
     f(dd[k] = dd[k] || { q: 0 }, ww[k] = ww[k] || { sec: 0, q: 0 });
     Object.keys(u.d).sort().slice(0, -35).forEach(x => delete u.d[x]); Object.keys(u.w).sort().slice(0, -10).forEach(x => delete u.w[x]); return u; }).catch(() => {}); }
 async function overLimit(email, kind, owner) { if (owner) return ''; const u = await uuGet(), L = limFor(u, email), k = ekey(email);
-  if (kind === 'msg') { const n = (((u.d || {})[dayKey()] || {})[k] || {}).q || 0; if (L.msgDay > 0 && n >= L.msgDay) return 'You reached today\'s limit of ' + L.msgDay + ' messages with Alexandra. It resets at midnight (Muscat time).'; }
+  if (kind === 'msg') { const n = (((u.w || {})[weekKey()] || {})[k] || {}).q || 0; if (L.msgWeek > 0 && n >= L.msgWeek) return 'You reached this week\'s limit of ' + L.msgWeek + ' messages with Alexandra. It resets on Thursday.'; }
   if (kind === 'call') { const sec = (((u.w || {})[weekKey()] || {})[k] || {}).sec || 0; if (L.callWeek > 0 && sec >= L.callWeek * 60) return 'You used this week\'s ' + L.callWeek + ' call minutes with Alexandra. They reset on Thursday.'; }
   return ''; }
 async function xop(b, who, isOwner) {
   const email = String(who.email || '').toLowerCase(), op = String(b.op || '');
   if (op === 'callEnd') { const sec = Math.max(0, Math.min(3600, Math.round(+b.sec || 0))); if (sec) await uuBump(email, (d, w) => { w.sec += sec; d.sec = (d.sec || 0) + sec; }); return { ok: true }; }
   if (op === 'usage') { const u = await uuGet(), k = ekey(email), L = limFor(u, email), d = ((u.d || {})[dayKey()] || {})[k] || {}, w = ((u.w || {})[weekKey()] || {})[k] || {};
-    const out = { ok: true, owner: !!isOwner, me: { q: d.q || 0, msgDay: isOwner ? 0 : L.msgDay, sec: w.sec || 0, wq: w.q || 0, callWeek: isOwner ? 0 : L.callWeek }, day: dayKey(), week: weekKey() };
+    const out = { ok: true, owner: !!isOwner, me: { q: d.q || 0, msgWeek: isOwner ? 0 : L.msgWeek, sec: w.sec || 0, wq: w.q || 0, callWeek: isOwner ? 0 : L.callWeek }, day: dayKey(), week: weekKey() };
     if (isOwner) { const rows = {}; Object.keys(u.w || {}).sort().slice(-1).forEach(wk => Object.keys(u.w[wk]).forEach(x => { rows[x] = rows[x] || { q: 0, sec: 0, today: 0 }; rows[x].q += u.w[wk][x].q || 0; rows[x].sec += u.w[wk][x].sec || 0; }));
       Object.keys((u.d || {})[dayKey()] || {}).forEach(x => { rows[x] = rows[x] || { q: 0, sec: 0, today: 0 }; rows[x].today = u.d[dayKey()][x].q || 0; });
       const mk = dayKey().slice(0, 7); let mq = 0, msec = 0; Object.keys(u.d || {}).filter(x => x.slice(0, 7) === mk).forEach(x => Object.values(u.d[x]).forEach(r => { mq += r.q || 0; msec += r.sec || 0; }));
       out.team = Object.keys(rows).map(x => Object.assign({ email: x.replace(/,/g, '.') }, rows[x], limFor(u, x.replace(/,/g, '.'))));
-      out.limits = Object.assign({}, LIM_DEF, (u.limits || {}).base || {}); out.month = { q: mq, min: Math.round(msec / 60), cost: Math.round((mq * 0.0025 + msec / 60 * 0.015) * 100) / 100 }; }
+      out.limits = { msgWeek: wk((u.limits || {}).base || {}) != null ? wk((u.limits || {}).base || {}) : LIM_DEF.msgWeek, callWeek: (((u.limits || {}).base || {}).callWeek != null ? u.limits.base.callWeek : LIM_DEF.callWeek) }; out.month = { q: mq, min: Math.round(msec / 60), cost: Math.round((mq * 0.0025 + msec / 60 * 0.015) * 100) / 100 }; }
     return out; }
   if (op === 'usageSet') { if (!isOwner) return { ok: false, error: 'Owner only.' };
     await fsUpdate(UU, u => { u = u || {}; u.limits = u.limits || {}; const n = v => v === '' || v == null ? undefined : Math.max(0, Math.min(10000, Math.round(+v)));
-      if (b.email) { u.limits.per = u.limits.per || {}; const k = ekey(b.email); u.limits.per[k] = { msgDay: n(b.msgDay), callWeek: n(b.callWeek) }; Object.keys(u.limits.per[k]).forEach(x => u.limits.per[k][x] === undefined && delete u.limits.per[k][x]); }
-      else u.limits.base = Object.assign({}, u.limits.base || {}, b.msgDay != null ? { msgDay: n(b.msgDay) } : {}, b.callWeek != null ? { callWeek: n(b.callWeek) } : {}); return u; });
+      if (b.email) { u.limits.per = u.limits.per || {}; const k = ekey(b.email); u.limits.per[k] = { msgWeek: n(b.msgWeek), callWeek: n(b.callWeek) }; Object.keys(u.limits.per[k]).forEach(x => u.limits.per[k][x] === undefined && delete u.limits.per[k][x]); }
+      else { u.limits.base = Object.assign({}, u.limits.base || {}, b.msgWeek != null ? { msgWeek: n(b.msgWeek) } : {}, b.callWeek != null ? { callWeek: n(b.callWeek) } : {}); if (b.msgWeek != null) delete u.limits.base.msgDay; } return u; });
     return xop({ op: 'usage' }, who, true); }
   // v674 the TikTok page's Comments: translate short texts into Arabic (only that page asks; nothing else changes)
   if (op === 'tr' && b.plat === 'tiktok') {
@@ -133,7 +135,7 @@ async function xop(b, who, isOwner) {
     let r = null; for (let ki = 0; ki < keys.length; ki++) { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': keys[ki] }, body: JSON.stringify(payload) }); if (r.status === 429) continue; break; }
     if (!r || !r.ok) return { ok: false, error: 'Alexandra cannot explain right now.' };
     const j = await r.json().catch(() => ({})), say = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(x => x.text || '').join('').trim().slice(0, 1200);
-    await uuBump(email, d => { d.q = (d.q || 0) + 1; });
+    await uuBump(email, (d, w) => { d.q = (d.q || 0) + 1; w.q = (w.q || 0) + 1; });
     return say ? { ok: true, say } : { ok: false, error: 'Alexandra cannot explain right now.' };
   }
   if (op === 'stt') { const audio = String(b.audio || ''), mime = /^audio\/(wav|aac|ogg|webm|mp4|mpeg)$/.test(String(b.mime || '')) ? b.mime : 'audio/wav';
