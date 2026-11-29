@@ -84,6 +84,9 @@ const dayKey = () => new Date(Date.now() + 4 * 36e5).toISOString().slice(0, 10);
 function weekKey() { const d = new Date(Date.now() + 4 * 36e5); const back = (d.getUTCDay() + 7 - 4) % 7; d.setUTCDate(d.getUTCDate() - back); return d.toISOString().slice(0, 10); } // weeks start Thursday
 async function uuGet() { return (await fsGet(UU).catch(() => null)) || {}; }
 // an older daily limit counts as seven days' worth until the owner sets a weekly one
+// v777 how long until the week resets (Thursday 00:00 Gulf time), e.g. "3 days 19 hr": the same on every phone, whatever its time zone
+function resetIn() { const t = Date.parse(weekKey() + 'T00:00:00+04:00') + 7 * 864e5, m = Math.max(1, Math.round((t - Date.now()) / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mm = m % 60;
+  return d ? d + ' day' + (d > 1 ? 's' : '') + (h ? ' ' + h + ' hr' : '') : h ? h + ' hr' + (mm ? ' ' + mm + ' min' : '') : mm + ' min'; }
 const wk = o => (o.msgWeek != null ? o.msgWeek : o.msgDay != null ? o.msgDay * 7 : null);
 function limFor(u, email) { const per = ((u.limits || {}).per || {})[ekey(email)] || {}, bb = (u.limits || {}).base || {}, base = wk(bb) != null ? wk(bb) : LIM_DEF.msgWeek; return { msgWeek: wk(per) != null ? wk(per) : base, callWeek: per.callWeek != null ? per.callWeek : (bb.callWeek != null ? bb.callWeek : LIM_DEF.callWeek) }; }
 async function uuBump(email, f) { const d = dayKey(), w = weekKey(), k = ekey(email);
@@ -91,8 +94,8 @@ async function uuBump(email, f) { const d = dayKey(), w = weekKey(), k = ekey(em
     f(dd[k] = dd[k] || { q: 0 }, ww[k] = ww[k] || { sec: 0, q: 0 });
     Object.keys(u.d).sort().slice(0, -35).forEach(x => delete u.d[x]); Object.keys(u.w).sort().slice(0, -10).forEach(x => delete u.w[x]); return u; }).catch(() => {}); }
 async function overLimit(email, kind, owner) { if (owner) return ''; const u = await uuGet(), L = limFor(u, email), k = ekey(email);
-  if (kind === 'msg') { const n = (((u.w || {})[weekKey()] || {})[k] || {}).q || 0; if (L.msgWeek > 0 && n >= L.msgWeek) return 'You reached this week\'s limit of ' + L.msgWeek + ' messages with Alexandra. It resets on Thursday.'; }
-  if (kind === 'call') { const sec = (((u.w || {})[weekKey()] || {})[k] || {}).sec || 0; if (L.callWeek > 0 && sec >= L.callWeek * 60) return 'You used this week\'s ' + L.callWeek + ' call minutes with Alexandra. They reset on Thursday.'; }
+  if (kind === 'msg') { const n = (((u.w || {})[weekKey()] || {})[k] || {}).q || 0; if (L.msgWeek > 0 && n >= L.msgWeek) return 'You reached this week\'s limit of ' + L.msgWeek + ' messages with Alexandra. It resets in ' + resetIn() + '.'; }
+  if (kind === 'call') { const sec = (((u.w || {})[weekKey()] || {})[k] || {}).sec || 0; if (L.callWeek > 0 && sec >= L.callWeek * 60) return 'You used this week\'s ' + L.callWeek + ' call minutes with Alexandra. They reset in ' + resetIn() + '.'; }
   return ''; }
 async function xop(b, who, isOwner) {
   const email = String(who.email || '').toLowerCase(), op = String(b.op || '');
