@@ -10611,7 +10611,7 @@ html:not(.desktop-site-mode){touch-action:pan-x pan-y}
 .ak-swvw{display:flex;align-items:center;gap:2px;height:14px}.ak-swvw b{width:2.5px;border-radius:2px;background:#E2B874;animation:akSwWv .6s ease-in-out infinite alternate}.ak-swvw b:nth-child(2){animation-delay:.1s}.ak-swvw b:nth-child(3){animation-delay:.2s}.ak-swvw b:nth-child(4){animation-delay:.3s}.ak-swvw b:nth-child(5){animation-delay:.15s}
 .ak-swvc.w .ak-swvw b{animation:none;height:3px;opacity:.6}
 #akSwG{position:fixed;z-index:2147480100;pointer-events:none;transition:box-shadow .2s}
-#akSwO{position:fixed;z-index:2147480200;pointer-events:none}#akSwO .ak-swvf{position:absolute;inset:-3px;border-radius:inherit}#akSwO .ak-swvc{position:absolute;right:12px;top:-34px;pointer-events:auto}
+#akSwO{position:fixed;z-index:2147480000;pointer-events:none}#akSwO .ak-swvf{position:absolute;inset:-3px;border-radius:inherit}#akSwO .ak-swvc{position:absolute;right:12px;top:-34px;pointer-events:auto}
 
 /* v762 the owner's picks: the frame is a turning aurora edge (blue, violet, pink, aqua) with a soft glow; the chip is an Aurora pill (flowing colours, white bars) */
 .ak-swvf{background:conic-gradient(from var(--aksa,0deg),#5b8cff,#a66cff,#ff8fc7,#3fe0d0,#5b8cff)!important;filter:drop-shadow(0 0 8px rgba(122,120,255,.55))}
@@ -22055,6 +22055,11 @@ async function akCamps(acc,K){const L=[];try{const c=CP[acc]=CP[acc]||{};if(!c.d
  const list=d.c.map((m,i)=>({m,i,w:W.map(w=>cpSum(ix[i],w[1],w[2]))})).filter(x=>x.w[2].sp>0||x.w[4].sp>0).sort((a,b)=>b.w[2].sp-a.w[2].sp).slice(0,50);
  list.forEach(x=>L.push(x.m[0]+' | '+x.m[1]+' | '+W.map((w,k)=>w[0]+': '+M(x.w[k].sp)+'/'+M(x.w[k].va)+'/'+akR(x.w[k].cv,1)+' '+akR(x.w[k].ro,2)).join(' ; ')));
  
+ {const d0=cpD(Ld.slice(0,8)+'01',-14),days=[];for(let t=d0;t<=Ld;t=cpD(t,1))days.push(t);
+  const act=d.c.map((m,i)=>({m,i,mo:cpSum(ix[i],d0,Ld)})).filter(x=>x.mo.sp>0||x.mo.va>0).sort((a,b)=>b.mo.sp-a.mo.sp).slice(0,40);
+  if(act.length){L.push('## Campaign days (one line per campaign: date: spend/value/conv; a date that is missing means nothing was spent that day). Days '+d0+' to '+Ld+'.');
+   act.forEach(x=>L.push(x.m[0]+' | '+x.m[1]+' | '+days.map(t=>{const r=cpSum(ix[x.i],t,t);return r.sp||r.va||r.cv?t.slice(5)+': '+M(r.sp)+'/'+M(r.va)+'/'+akR(r.cv,1):''}).filter(Boolean).join(' ; ')))}}
+ 
  const F=[];list.forEach(x=>{const a=x.w[1],b=x.w[4],m30=x.w[2],low=/demand|video/i.test(x.m[1]);
   if(b.sp>0&&a.sp>0&&b.ro>0&&a.ro<b.ro*.7&&a.sp>=Math.max(20,m30.sp/30*3))F.push((low?'(lower priority) ':'')+x.m[0]+' ('+x.m[1]+'): ROAS last 7 days '+akR(a.ro,2)+' vs '+akR(b.ro,2)+' in the 30 days before (-'+akR((1-a.ro/b.ro)*100)+'%), spend 7d '+M(a.sp));
   if(a.sp>=Math.max(30,m30.sp/30*3)&&a.cv<0.5)F.push((low?'(lower priority) ':'')+x.m[0]+' ('+x.m[1]+'): spent '+M(a.sp)+' in the last 7 days with no conversions');});
@@ -22101,7 +22106,7 @@ async function akCtx0(acc){const L=[];
  try{akTypeMonths(acc,K).forEach(x=>L.push(x))}catch(e){}
  try{const [cm,tm]=await Promise.all([akCamps(acc,K),akTerms(acc,K)]);cm.concat(tm).forEach(x=>L.push(x))}catch(e){}
  
- try{const o=acc==='ar'?'usa':'ar',c=getAccountCache(o);if(c&&c.data)L.push(akDashLines(c.data,'The other account (money in its own currency '+akFxSym(o)+')',akFx(o)));else prefetchOtherAccount()}catch(e){}
+ 
  try{const t=ssToday(),all=ssList(),ex=MONTH_EXTRA[acc];L.push('## Seasons coming up (with the same season last year in this account)');all.filter(x=>x.to>=t).slice(0,8).forEach(x=>{let ly='';try{const p=ssPrev(x,all);if(p&&ex&&ex.days){let sp=0,va=0,n=0;for(let d=new Date(p.from+'T12:00:00Z');d.toISOString().slice(0,10)<=p.to;d.setUTCDate(d.getUTCDate()+1)){const r=dayParts(d.toISOString().slice(0,10),ex,null);if(r){sp+=r.spend;va+=r.value;n++}}if(n)ly=' | last year '+p.from+' to '+p.to+': spend '+akR(K*sp)+', value '+akR(K*va)+', ROAS '+akR(sp?va/sp:0,2)+' ('+n+' days with data)'}}catch(e){}L.push(x.name+': '+x.from+' to '+x.to+' ('+x.len+' days, '+(x.type==='h'?'Hijri':'US')+')'+ly)})}catch(e){}
  try{(await akPlanHist(acc,K)).forEach(x=>L.push(x))}catch(e){}
  try{akFresh(acc).forEach(x=>L.push(x))}catch(e){}
@@ -23052,7 +23057,7 @@ const AKLV_TOOLS=[{functionDeclarations:[
  {name:'send_summary',description:'Send a short written summary of this call into the chat: the key numbers and the things to do. Only when the person asks for it.',parameters:{type:'OBJECT',properties:{points:{type:'ARRAY',items:{type:'STRING'}}},required:['points']}}]}];
 const AKLV_TOOL_RULES=`# Tools in this call (be fast)
 - First look in the "Dashboard numbers" summary above: yesterday, this month so far, the plan and the account totals are there. If the answer is there, answer at once with no tool.
-- Only for things that are not in the summary (one campaign, an older day, a month, a campaign type, search terms, what dropped, the other account) call get_numbers once, then answer. Before calling it, say a very short phrase like "ثواني أشوفلك". Never guess a number.
+- Only for things that are not in the summary (one campaign, an older day, a month, a campaign type, search terms, what dropped, the other account) call get_numbers once, then answer. Before calling it, say a very short phrase like "ثواني أشوفلك". Never guess a number.\n- One campaign on one day: get_numbers with topic "campaign days" and search = a word from the campaign name in English (as it is written in the sheet, e.g. Gaza, Zakat). Read the number for that exact date; if the date or the campaign is not in what comes back, say you do not have it. Never estimate, never take a number from another campaign, another day or another account.\n- Only the account open on screen (or the one the person names: then pass account). Never mix accounts or platforms.
 - For outside facts (news, holidays, platform changes) use search_web and say only what it returns; never invent outside facts.
 - open_screen ONLY when the person clearly asks to open or show a screen (افتحي، وريني، اعرضي، open, show). Never open anything on your own.
 - If the person asks you to show the screen or the app (اعرضي الشاشة، اعرضي التطبيق)، call show_on_screen with the screen and the exact number as the app shows it, then explain it.
@@ -23060,7 +23065,7 @@ const AKLV_TOOL_RULES=`# Tools in this call (be fast)
 - When you say the main number of an answer, call show_card once with the best kind (cmp for before/after, prog for a target, spark for a trend, type for a campaign type, date when you name a day, season, ly for last year, person for a teammate). Keep talking; do not wait for it.
 - "Send me the plan of <month>" → send_plan. "Send me a summary of the call" (now or at the end) → send_summary with 3 to 6 short points in the person's language.`;
 function akLiveSplit(t){const S=[];let cur={h:'Summary',L:[]};String(t||'').split('\n').forEach(l=>{if(/^## /.test(l)){S.push(cur);cur={h:l.slice(3),L:[]}}else cur.L.push(l)});S.push(cur);return S.filter(x=>x.L.join('').trim())}
-const AKLV_BIG=/Days before|Every month|Campaigns \(|Search terms|Things that dropped|HEMERA team|Seasons/i;
+const AKLV_BIG=/Days before|Every month|Campaigns \(|Campaign days|Search terms|Things that dropped|HEMERA team|Seasons/i;
 async function akLiveSummary(){let t='';try{t=await Promise.race([akCtx(),new Promise(r=>setTimeout(()=>r(''),1500))])}catch(e){}if(!t)return '';
  const S=akLiveSplit(t),small=S.filter(x=>!AKLV_BIG.test(x.h)),big=S.filter(x=>AKLV_BIG.test(x.h));
  return (small.map(x=>(x.h==='Summary'?'':'## '+x.h+'\n')+x.L.join('\n')).join('\n').slice(0,14000)+(big.length?'\n\n## More you can read with get_numbers\n'+big.map(x=>'- '+x.h.slice(0,90)).join('\n'):''))}
@@ -23069,7 +23074,7 @@ async function akLiveNumbers(a){a=a||{};let sw='';const want=/ar|arab|عرب/i.t
  let t='';try{t=await akCtx()}catch(e){}if(!t)return {result:'The dashboard numbers are not loaded on this phone right now.'};
  const S=akLiveSplit(t),topic=String(a.topic||'').toLowerCase(),q=String(a.search||'').trim().toLowerCase(),words=topic.split(/[^a-z0-9؀-ۿ]+/).filter(w=>w.length>2);
  let pick=S;if(words.length){const sc=S.map(x=>({x,n:words.filter(w=>x.h.toLowerCase().includes(w)).length}));const best=Math.max(...sc.map(o=>o.n));if(best>0)pick=sc.filter(o=>o.n===best).map(o=>o.x)}
- let out;if(q){out=[];pick.concat(pick===S?[]:S).forEach(x=>{const L=x.L.filter(l=>l.toLowerCase().includes(q));if(L.length&&!out.some(o=>o.h===x.h))out.push({h:x.h,L})});if(!out.length)out=pick}else out=pick;
+ let out;if(q){const qw=q.split(/\s+/).filter(w=>w.length>1),hit=l=>{l=l.toLowerCase();return l.includes(q)||qw.length&&qw.every(w=>l.includes(w))};out=[];pick.concat(pick===S?[]:S).forEach(x=>{const L=x.L.filter(hit);if(L.length&&!out.some(o=>o.h===x.h))out.push({h:x.h,L})});if(!out.length)return {result:(sw?sw+'\n\n':'')+'Nothing in the data matches "'+q+'". Say you do not have that number; do not guess. Campaign names are in English as in the sheet.'}}else out=pick;
  const txt=out.map(x=>'## '+x.h+'\n'+x.L.join('\n')).join('\n\n').slice(0,9000);
  return {result:(sw?sw+'\n\n':'')+(txt||'Nothing found.')}}
 function akLiveSetup(j,lvl){const setup={model:j.model,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:j.voice||'Leda'}}}},
