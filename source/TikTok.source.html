@@ -23248,6 +23248,7 @@ const AKLV_TOOLS=[{functionDeclarations:[
  {name:'send_plan',description:'Send the budget plan picture of a month into the chat (e.g. "December").',parameters:{type:'OBJECT',properties:{month:{type:'STRING'}},required:['month']}},
  {name:'send_summary',description:'Send a short written summary of this call into the chat: the key numbers and the things to do. Only when the person asks for it.',parameters:{type:'OBJECT',properties:{points:{type:'ARRAY',items:{type:'STRING'}}},required:['points']}}]}];
 const AKLV_TOOL_RULES=`# Tools in this call (be fast)
+- RULE ONE: never say a number for a campaign unless campaign_numbers returned it in this call. Any campaign + any day or period → call campaign_numbers first, then read its numbers exactly as written. If it says there is no data, say that and give no number.
 - First look in the "Dashboard numbers" summary above: yesterday, this month so far, the plan and the account totals are there. If the answer is there, answer at once with no tool.
 - Only for things that are not in the summary (one campaign, an older day, a month, a campaign type, search terms, what dropped, the other account) call get_numbers once, then answer. Before calling it, say a very short phrase like "ثواني أشوفلك". Never guess a number.\n- A campaign (or all campaigns) on any date or period: call campaign_numbers with from/to as YYYY-MM-DD (work out the dates yourself: today is in the summary). It is instant. If it says the data does not cover it, say so.\n- One campaign on one day this month can also come from get_numbers with topic "campaign days" and search = a word from the campaign name in English (as it is written in the sheet, e.g. Gaza, Zakat). Read the number for that exact date; if the date or the campaign is not in what comes back, say you do not have it. Never estimate, never take a number from another campaign, another day or another account.\n- Only the account open on screen. Never mix accounts or platforms.
 - For outside facts (news, holidays, platform changes) use search_web and say only what it returns; never invent outside facts.
@@ -23273,19 +23274,29 @@ const AK_AR_CAMP={'غزه':'gaza','فلسطين':'palestin','قدس':'jerusalem'
  'براند':'brand','علامه':'brand','بحث':'search','بيرفورمانس':'pmax','ماكس':'pmax','فيديو':'video','يوتيوب':'youtube','ديماند':'demand','ريماركتنج':'remarket'};
 function akArNorm(w){return w.replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/^(وال|بال|لل|ال|و)(?=..)/,'')}
 function akArCamp(q){const out=[];String(q||'').split(/[^؀-ۿ]+/).forEach(w=>{if(w.length<2)return;const a=akArNorm(w),b=w.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');const e=AK_AR_CAMP[a]||AK_AR_CAMP[b];if(e)out.push(e)});return out.join(' ')}
-function akCampLook(D,search,from,to){const K=akFx(CURRENT_ACCOUNT),M=v=>akR(K*v),{d,ix}=D;if(from>to)[from,to]=[to,from];
+function akCampLook(D,search,from,to){const M=v=>money(v,2),{d,ix}=D;if(from>to)[from,to]=[to,from];
  const note=from<D.first?' Note: the campaign data on the phone starts at '+D.first+'; days before that are not in it.':'';
  if(to<D.first)return 'The campaign data on the phone starts at '+D.first+'; '+from+(from===to?'':' to '+to)+' is before that, so you do not have it. Say so; do not guess.';{const nd=Math.round((Date.parse(to>D.last?D.last:to)-Date.parse(from))/864e5)+1,ms=akMissing(D,from,to>D.last?D.last:to);if(nd>0&&ms.length===nd)return 'The sheet has NO campaign rows for '+from+(from===to?'':' to '+to)+' (those days are missing from the campaign tabs). Say exactly that; do not give any number.'}if(to>D.last)to=D.last;if(from>to)return 'No campaign data for that period (the data runs '+D.first+' to '+D.last+').';
  const ws=(String(search||'')+' '+akArCamp(search)).toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2&&!/^(the|and|campaign)$/.test(w));
  let list=d.c.map((m,i)=>({m,i,r:cpSum(ix[i],from,to)})).filter(x=>x.r.sp>0||x.r.va>0||x.r.cv>0);
  if(ws.length){const ql=String(search||'').toLowerCase(),full=list.filter(x=>x.m[0].length>8&&ql.includes(x.m[0].toLowerCase()));const sc=list.map(x=>{const n=(x.m[0]+' '+x.m[1]).toLowerCase();return {x,k:ws.filter(w=>n.includes(w)).length}}),top=Math.max(0,...sc.map(o=>o.k));const hit=full.length?full:top?sc.filter(o=>o.k===top).map(o=>o.x):[];if(!hit.length)return 'No campaign matching "'+search+'" spent between '+from+' and '+to+'. Say you do not have it; do not guess.'+note;list=hit}
  list.sort((a,b)=>b.r.sp-a.r.sp);list=list.slice(0,25);const n=Math.round((Date.parse(to)-Date.parse(from))/864e5)+1;
- const L=['## Campaign numbers '+(from===to?'on '+from:from+' to '+to+' ('+n+' days)')+' · '+(DASH_DATA&&DASH_DATA.account&&DASH_DATA.account.shortLabel||CURRENT_ACCOUNT)+' · worked out by HEMERA from the campaign tabs (exact; money in '+akFxSym(CURRENT_ACCOUNT)+'). Line: campaign | type | spend / value / conv · ROAS'+note];
+ const L=['## Campaign numbers '+(from===to?'on '+from:from+' to '+to+' ('+n+' days)')+' · '+(DASH_DATA&&DASH_DATA.account&&DASH_DATA.account.shortLabel||CURRENT_ACCOUNT)+' · worked out by HEMERA from the campaign tabs (exact, the same as the Campaign Performance page; say the money exactly as written). Line: campaign | type | spend / value / conv · ROAS'+note];
  list.forEach(x=>{L.push(x.m[0]+' | '+x.m[1]+' | '+M(x.r.sp)+' / '+M(x.r.va)+' / '+akR(x.r.cv,1)+' · '+akR(x.r.ro,2));
   if(n>1&&n<=31&&list.length<=3){const ds=[];for(let t=from;t<=to;t=cpD(t,1)){const r=cpSum(ix[x.i],t,t);if(r.sp||r.va||r.cv)ds.push(t.slice(5)+': '+M(r.sp)+'/'+M(r.va)+'/'+akR(r.cv,1))}if(ds.length)L.push('  by day: '+ds.join(' ; '))}});
  if(list.length>1){const t=cpAdd(list.map(x=>x.r));L.push('Total of these: '+M(t.sp)+' / '+M(t.va)+' / '+akR(t.cv,1)+' · '+akR(t.ro,2))}
  return L.join('\n')}
 // dates written in a chat question: 2025-08-03, 3/8/2025, 3 August 2025, ٣ أغسطس ٢٠٢٥, August 2025 (a whole month); two dates make a period
+function akDatesRel(q){const td=ssToday(),y=cpD(td,-1),n=q.toLowerCase();
+ if(/اول\s*امبارح|أول\s*امبارح|day before yesterday/.test(n))return [cpD(td,-2),cpD(td,-2)];
+ if(/امبارح|إمبارح|البارح|أمس|امس|yesterday/.test(n))return [y,y];
+ if(/النهارد[هة]|اليوم ده|today/.test(n))return [td,td];
+ let m=/(?:آخر|اخر|last)\s*(\d{1,3})\s*(?:يوم|ايام|أيام|days?)/.exec(n);if(m)return [cpD(y,1-(+m[1])),y];
+ if(/الأسبوع اللي فات|الاسبوع اللي فات|الاسبوع الماضي|الأسبوع الماضي|last week/.test(n))return [cpD(y,-6),y];
+ if(/الشهر اللي فات|الشهر الماضي|last month/.test(n)){const a=cpD(td.slice(0,8)+'01',-1);return [a.slice(0,8)+'01',a]}
+ if(/الشهر د[هة]|الشهر الحالي|this month|الشهر كله/.test(n))return [td.slice(0,8)+'01',y<td.slice(0,8)+'01'?td:y];
+ m=/(?:يوم|day)\s*(\d{1,2})(?![\d\/.\-])/.exec(n);if(m&&+m[1]>=1&&+m[1]<=31){const p=x=>String(x).padStart(2,'0');let t=td.slice(0,8)+p(m[1]);if(t>td){const a=cpD(td.slice(0,8)+'01',-1);t=a.slice(0,8)+p(m[1])}return [t,t]}
+ return null}
 function akDatesIn(q){q=String(q||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));const out=[],p=n=>String(n).padStart(2,'0');
  const MN=[['jan','يناير'],['feb','فبراير'],['mar','مارس'],['apr','ابريل|أبريل'],['may','مايو'],['jun','يونيو'],['jul','يوليو'],['aug','اغسطس|أغسطس'],['sep','سبتمبر'],['oct','اكتوبر|أكتوبر'],['nov','نوفمبر'],['dec','ديسمبر']];
  const mre='('+MN.map(m=>m[0]+'[a-z]*|'+m[1]).join('|')+')',mi=s=>{s=s.toLowerCase();return MN.findIndex(m=>s.startsWith(m[0])||new RegExp('^('+m[1]+')$').test(s))+1};
@@ -23297,7 +23308,7 @@ function akDatesIn(q){q=String(q||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨�
   r=new RegExp('(\\d{1,2})\\s*(?:من\\s*)?'+mre+'(?!\\s*,?\\s*\\d{4})','gi');while(m=r.exec(q)){const k=mi(m[2]);if(k&&+m[1]>=1&&+m[1]<=31)out.push([past(k,+m[1])])}
   r=new RegExp(mre+'\\s+(\\d{1,2})(?!\\d|\\s*,?\\s*\\d{4})','gi');while(m=r.exec(q)){const k=mi(m[1]);if(k&&+m[2]>=1&&+m[2]<=31)out.push([past(k,+m[2])])}}
  if(!out.length){r=new RegExp('(?:^|[^\\d\\s]\\s*|\\s)'+mre+'\\s*(\\d{4})','gi');while(m=r.exec(q)){const k=mi(m[1]);if(k){const a=m[2]+'-'+p(k)+'-01',e=new Date(Date.UTC(+m[2],k,0)).toISOString().slice(0,10);out.push([a,e])}}}
- if(!out.length)return null;const flat=out.flat().sort();return out.length===1&&out[0].length===1?[flat[0],flat[0]]:[flat[0],flat[flat.length-1]]}
+ if(!out.length)return akDatesRel(q);const flat=out.flat().sort();return out.length===1&&out[0].length===1?[flat[0],flat[0]]:[flat[0],flat[flat.length-1]]}
 // v785 a question about a campaign on a date is answered by the app itself, straight from the campaign tabs:
 // the numbers are never written by the model, so they cannot be wrong; a day the sheet does not have is said plainly.
 function akDayHas(D,t){const a=D.d.d&&D.d.d[t];return !!(a&&a.length)}
@@ -23305,13 +23316,14 @@ function akMissing(D,from,to){const m=[];for(let t=from;t<=to&&m.length<400;t=cp
 function akArDate(t){const M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];return (+t.slice(8))+' '+M[+t.slice(5,7)-1]+' '+t.slice(0,4)}
 function akRuns(ds){const r=[];ds.forEach(t=>{const l=r[r.length-1];if(l&&cpD(l[1],1)===t)l[1]=t;else r.push([t,t])});return r.map(([a,b])=>a===b?akArDate(a):akArDate(a)+' لـ '+akArDate(b))}
 function akCampMatch(D,text){const ws=(text+' '+akArCamp(text)).toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2&&!/^(the|and|campaign|ha25|ha26|haar|haus)$/.test(w));if(!ws.length)return [];
- const ql=String(text).toLowerCase(),full=D.d.c.map((c,i)=>i).filter(i=>D.d.c[i][0].length>8&&ql.includes(D.d.c[i][0].toLowerCase()));if(full.length)return full;
+ const nz=x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,''),ql=nz(text),full=D.d.c.map((c,i)=>i).filter(i=>nz(D.d.c[i][0]).length>8&&ql.includes(nz(D.d.c[i][0])));if(full.length)return full;
  const sc=D.d.c.map((c,i)=>({i,k:ws.filter(w=>(c[0]+' '+c[1]).toLowerCase().includes(w)).length})),top=Math.max(0,...sc.map(o=>o.k));return top?sc.filter(o=>o.k===top).map(o=>o.i):[]}
 async function akCampDirect(q){try{const prev=(AK.hist||[]).filter(x=>x.role==='user').map(x=>String(x.text||'')).slice(-3).reverse();
- let R=akDatesIn(q);if(!R)for(const t of prev){R=akDatesIn(t);if(R)break}if(!R)return null;
- const D=await akCampData();if(!D)return null;let ids=akCampMatch(D,q);if(!ids.length)for(const t of prev){ids=akCampMatch(D,t);if(ids.length)break}if(!ids.length)return null;
+ let R=akDatesIn(q);if(!R)for(const t of prev){R=akDatesIn(t);if(R)break}
+ const D=await akCampData();if(!D)return null;let ids=akCampMatch(D,q);if(!ids.length&&R)for(const t of prev){ids=akCampMatch(D,t);if(ids.length)break}if(!ids.length)return null;
+ if(!R){if(!/ادا|أدا|اداء|أداء|صرف|كام|ارقام|أرقام|roas|performance|numbers|spend|عامل|عاملة|ماشي|ماشية/i.test(q))return null;R=[D.last.slice(0,8)+'01',D.last]}
  let [from,to]=R;if(from>to)[from,to]=[to,from];const K=akFx(CURRENT_ACCOUNT),sym=akFxSym(CURRENT_ACCOUNT),acct=(DASH_DATA&&DASH_DATA.account&&DASH_DATA.account.shortLabel)||CURRENT_ACCOUNT.toUpperCase();
- const N=(v,d)=>Number(v||0).toLocaleString('en-GB',{maximumFractionDigits:d||0}),Mo=v=>sym+N(K*v),when=from===to?'يوم '+akArDate(from):'من '+akArDate(from)+' لـ '+akArDate(to);
+ const N=(v,d)=>Number(v||0).toLocaleString('en-GB',{maximumFractionDigits:d||0}),Mo=v=>money(v,2),when=from===to?'يوم '+akArDate(from):'من '+akArDate(from)+' لـ '+akArDate(to);
  const miss=akMissing(D,from,to>D.last?D.last:to),nDays=Math.round((Date.parse(to)-Date.parse(from))/864e5)+1;
  if(to<D.first||from>D.last||miss.length===nDays)return 'الشيت مفيهوش داتا حملات '+when+' في حساب '+acct+'، فمعنديش رقم للفترة دي ومش هخمّن.\nداتا الحملات اللي عندي من '+akArDate(D.first)+' لـ '+akArDate(D.last)+(()=>{const g=akMissing(D,D.first,D.last);return g.length?'، وناقص منها: '+akRuns(g).slice(0,4).join('، ')+'.':'.'})();
  const ix=cpIx(CP[CURRENT_ACCOUNT]),rows=ids.map(i=>({n:D.d.c[i][0],t:D.d.c[i][1],r:cpSum(ix[i],from,to)}));
