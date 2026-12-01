@@ -8433,6 +8433,7 @@ window.addEventListener('load',function(){
     @keyframes spOrbit{to{transform:rotate(0);opacity:1}}
     @keyframes spLine{to{transform:scaleX(1)}}
     .lsp.rm .lsp-row,.lsp.rm .lsp-pr{animation:none;opacity:1;transform:none}
+    .lsp.ssn .lsp-ln{animation-delay:.6s!important}.lsp.ssn .lsp-tg{animation-delay:.7s!important}.lsp.ssn.rm .lsp-s2 *{animation:none!important;opacity:1!important;transform:none!important}
     /* v325 the old splash logo never shows (season picture only, on reloads) */
     .sks.sks-nolg .sks-brand,.sks.sks-nolg .sks-ln,.sks.sks-nolg .sks-tg,.sks.sks-nolg .sks-rvb{display:none!important}
     @keyframes ab3GlIn{to{opacity:1;transform:none}}@keyframes ab3GlDraw{to{stroke-dashoffset:0}}
@@ -11356,7 +11357,8 @@ body.dark-mode .mrp-ph{background:#151a22;border-color:#2a313c;color:#9db7ff}
 .cz-aib{background:linear-gradient(90deg,#14245e,#4a2b8f)!important;box-shadow:0 0 0 1.5px #a66cff,0 4px 12px rgba(102,80,255,.3)!important}
 .cv2-met{display:block;margin-left:auto;overflow:visible} /* v811 polished metal accuracy */
 /* v813 the season card under the clicks bar on a computer; the day's tiles left / over on a double tap */
-#scdHome.scd-desk{margin:0;grid-column:1/-1!important;grid-row:3!important}
+#scdHome.scd-desk{margin:0;grid-column:1/-1!important;grid-row:1!important} /* v815 above the first card */
+#overviewPanel:has(>#scdHome.scd-desk)>.grid.kpis{grid-row:2!important}#overviewPanel:has(>#scdHome.scd-desk)>.quick-metrics-strip:not(.st-qm){grid-row:3!important}
 #overviewPanel:has(>#scdHome.scd-desk)>.yoy,#overviewPanel:has(>#scdHome.scd-desk)>.top-projects{grid-row:4!important}
 #overviewPanel .grid.kpis.dxl-on .k4card{box-shadow:0 0 0 2px #e2b874,0 10px 24px rgba(20,40,110,.18)!important}
 .dxl-n{font-variant-numeric:tabular-nums}.k4card.dxl-over .kpi-value{color:#7dffb3!important}.k4card.dxl-bad .kpi-value{color:#ffb3bb!important}
@@ -11380,7 +11382,15 @@ body.dark-mode .nf-ddb,body.dark-mode .nf-ddm{background:#151a22;border-color:#2
  try{if(window.AndroidShare&&typeof window.AndroidShare.introStart==='function')window.AndroidShare.introStart()}catch(e){}
  var T=function(f,ms){setTimeout(f,ms)},gone=function(){sp.classList.add('out');T(function(){sp.remove()},300)};
  var rm=false;try{rm=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+ T(function(){
+ 
+ var ss=window.__hmSsn&&document.getElementById('skSplash'),dk=false;try{dk=matchMedia('(min-width:1100px)').matches}catch(e){}
+ if(ss){var a=document.getElementById('lspS1'),b=document.getElementById('lspS2');if(a)a.style.display='none';sp.classList.add('ssn');if(rm)sp.classList.add('rm');if(b)b.classList.add('on');
+  [].forEach.call(sp.querySelectorAll('.lsp-wm span'),function(e,n){e.style.animationDelay=(.25+n*.06).toFixed(2)+'s'});
+  var o=rm?600:dk?1500:2100;T(function(){sp.classList.add('out')},o);T(function(){sp.remove()},o+300);
+  T(function(){ss.classList.add('out');T(function(){if(ss.parentNode)ss.remove()},460)},o+(rm?700:dk?1700:2200));return}
  if(rm){sp.classList.add('rm');T(gone,600);return}
+
  
  var q=1;try{q=matchMedia('(min-width:1100px)').matches?.65:1}catch(e){}
  if(q<1)sp.classList.add('dkq');
@@ -11390,6 +11400,7 @@ body.dark-mode .nf-ddb,body.dark-mode .nf-ddm{background:#151a22;border-color:#2
  
  T(function(){sp.classList.add('out')},q<1?3100:3700);
  T(function(){sp.remove()},q<1?3400:4000);
+ },0);
  T(function(){if(sp.parentNode)sp.remove()},6000);
 })();
 </script>
@@ -11424,6 +11435,7 @@ body.dark-mode .nf-ddb,body.dark-mode .nf-ddm{background:#151a22;border-color:#2
  
  
  var inApp=!!(window.AndroidShare&&typeof window.AndroidShare.dashboardReady==='function');
+ if(document.getElementById('launchSp')&&s.classList.contains('sks-art')){s.classList.add('sks-nolg');window.__hmSsn=1;return}
  if(inApp||document.getElementById('launchSp')||!s.classList.contains('sks-art')){s.remove();return}
  s.classList.add('sks-nolg');
  var quick=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -21981,7 +21993,7 @@ function scardHome(){const g=document.querySelector('#overviewPanel>.grid.kpis')
  if(!el){el=document.createElement('div');el.id='scdHome'}
  
  const qs=document.querySelector('#overviewPanel>.quick-metrics-strip'),desk=window.innerWidth>=1100&&qs;
- if(desk){if(el.previousElementSibling!==qs)qs.after(el)}else if(el.parentElement!==g||g.firstChild!==el)g.insertBefore(el,g.firstChild);
+ if(desk){const kp=document.querySelector('#overviewPanel>.grid.kpis');if(kp&&el.nextElementSibling!==kp)kp.before(el)}else if(el.parentElement!==g||g.firstChild!==el)g.insertBefore(el,g.firstChild);
  el.classList.toggle('scd-desk',!!desk);el.dataset.v=html;el.innerHTML=html}
 function salHtml(){
  if(SAL.err&&!SAL.data)return `<div class="sk-admin-empty">${esc(SAL.err)}</div>`;
