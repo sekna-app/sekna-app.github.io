@@ -23,10 +23,10 @@ const userTopic = email => 'sekna-u-' + crypto.createHash('sha256').update(norm(
 
 function emailHtml(title, bodyHtml) {
   return '<div style="background:#f4f6fb;padding:28px 12px;font-family:Arial,Helvetica,sans-serif;color:#1d2433">' +
-    // v801 the owner's Google Ads banner on top (as the TikTok email had): wide on a computer, cropped to the phones on a phone
+    // v801 the owner's Google Ads banner on top (as the TikTok email had); v802 the picture has calm dark space added on top and left and sits bottom right, so on a phone the logo sits above the phones on a plain area
     '<div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e6eaf4">' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td background="https://sekna-app.web.app/icons/email/g-banner.jpg?v=1" bgcolor="#0c2266" valign="top" ' +
-    'style="background:#0c2266 url(https://sekna-app.web.app/icons/email/g-banner.jpg?v=1) right center / cover no-repeat;height:170px;padding:20px 24px">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td background="https://sekna-app.web.app/icons/email/g-banner.jpg?v=2" bgcolor="#050a1b" valign="top" ' +
+    'style="background:#050a1b url(https://sekna-app.web.app/icons/email/g-banner.jpg?v=2) right bottom / cover no-repeat;height:170px;padding:20px 24px">' +
     '<img src="https://sekna-app.web.app/icons/mail-logo.png?v=5" width="140" height="32" alt="HEMERA" style="display:block;border:0;width:140px;height:32px;color:#ffffff;font-size:20px;font-weight:800"></td></tr></table>' +
     '<div style="padding:24px"><h2 style="margin:0 0 12px;font-size:19px;color:#1d2433">' + title + '</h2>' + bodyHtml + '</div>' +
     '<div style="padding:14px 24px;background:#f8f9fc;color:#8a92a0;font-size:11px">HEMERA • Day by day.</div></div></div>';

@@ -11158,6 +11158,18 @@ html body #mtdVarianceCard.vc.over #mtdVariance{color:#C63A4A!important}
 .ld-btns button{border-radius:14px;padding:12px 10px;font:800 13px Inter,system-ui,sans-serif;border:1.5px solid #e6e9f2;background:#fff;color:#141b33;cursor:pointer}.ld-btns .ld-yes{border:0;background:linear-gradient(135deg,#2c4fb8,#14245e);color:#fff}
 body.dark-mode .ld-card{background:#151a22}body.dark-mode .ld-h{color:#eef1f7}body.dark-mode .ld-ring{background:conic-gradient(from 0deg,#1d2433,#151a22,#1d2433);box-shadow:inset 0 0 0 1px #2a313c}body.dark-mode .ld-btns button:not(.ld-yes){background:#1d2433;border-color:#2a313c;color:#eef1f7}
 @media (prefers-reduced-motion:reduce){.ld-ring,.ld-m em{transition:none}}
+/* v802 which accounts the monthly email carries */
+.mr-scope{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}.mr-scope button{border:1.5px solid #e2e6ef;background:#fff;border-radius:99px;padding:7px 13px;font:800 12.5px Inter,system-ui,sans-serif;color:#4b5263;cursor:pointer}
+.mr-scope button.on{background:linear-gradient(135deg,#2c4fb8,#14245e);color:#fff;border-color:transparent}.mr-scope button:disabled{opacity:.5}
+body.dark-mode .mr-scope button:not(.on){background:#151a22;border-color:#2a313c;color:#d7dce6}
+/* v802 the dial picks: months are buttons, locked ones show a lock, the year switches */
+.ld-m{border:0;background:none;padding:0;cursor:pointer}.ld-m em{padding:6px 4px;border-radius:8px}.ld-m:disabled{cursor:default}.ld-m.na em{opacity:.28}
+.ld-m.lk em{color:#b8bfcd}.ld-m.lk em:after{content:" 🔒";font-size:.8em}.ld-m.now:not(.on) em{text-decoration:underline;text-decoration-color:#e2b874;text-underline-offset:3px}
+.ld-m.shk em{animation:ldShk .35s}@keyframes ldShk{25%{margin-left:-4px}75%{margin-left:4px}}
+.ld-yr{display:flex;align-items:center;gap:14px;font:800 14px Inter,system-ui,sans-serif;color:#141b33}.ld-yr button{width:32px;height:32px;border-radius:50%;border:1.5px solid #e6e9f2;background:#fff;font:800 16px Inter,system-ui,sans-serif;color:#2c4fb8;cursor:pointer}.ld-yr button:disabled{opacity:.35;cursor:default}
+.ld-lock{font:700 12px Inter,system-ui,sans-serif;color:#8a5a12;background:#fdf5e6;border:1px solid #f0d9a8;border-radius:12px;padding:8px 10px}
+.ld-btns .ld-yes:disabled{opacity:.5;cursor:default}
+body.dark-mode .ld-yr{color:#eef1f7}body.dark-mode .ld-yr button{background:#1d2433;border-color:#2a313c}
 /* v772 the closed button in the owner's pick "Logo orbit": the platform logos stacked */
 .nf-stk{display:flex;align-items:center}.nf-stk .nf-pl{width:24px;height:24px;box-shadow:0 0 0 2px #fff}.nf-stk .nf-pl+.nf-pl{margin-left:-8px}
 .nf-pl{width:18px;height:18px;border-radius:50%;object-fit:contain;background:#fff;flex:none}.nf-pl.all{display:inline-block;background:linear-gradient(135deg,#2c4fb8,#a66cff)}
@@ -15505,28 +15517,45 @@ function fcSave(btn){
  serverCall('forecastSet',k,out,getAccessToken()).then(r=>{c.saving=false;c.data=r;c.edit={};c.msg='✅ Saved to the sheet. The plan above is updated.';if(AS[k])AS[k].data=null;fcDraw()})
   .catch(err=>{c.saving=false;c.msg='⚠️ '+esc(errorText(err));fcDraw()});
 }
-// v800 the Lab's plan month moves on a dial (the owner's pick "B · Month dial"): the ring turns from the sheet's month to the
-// new one under a gold pointer; Cancel or a tap outside keeps the month. Sized to the screen (never wider than the phone).
-function labDialMo(t){const s=String(t||''),M=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],l=s.toLowerCase(),y=(s.match(/(19|20)\d\d/)||[])[0]||'';
+// v800 the Lab's plan month moves on a dial (the owner's pick "B · Month dial"); v802 the dial is the picker itself:
+// tap any month on the ring (‹ › for the year); earlier months are open, the next month opens only from the 20th of this month.
+function labDialMo(t){const s=String(t||''),M=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],l=s.toLowerCase(),y=+((s.match(/(19|20)\d\d/)||[])[0]||0);
  let m=M.findIndex(x=>new RegExp('\\b'+x).test(l));if(m<0){const n=s.match(/\b(\d{1,2})[\/.\-](\d{4})|(\d{4})[\/.\-](\d{1,2})\b/);if(n)m=(+(n[1]||n[4]))-1}return {m,y}}
-function labDialAsk(fromT,toT){return new Promise(res=>{document.getElementById('labDial')?.remove();
- const F=labDialMo(fromT),T=labDialMo(toT),MO=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],nm=T.m>=0?MO[T.m].charAt(0)+MO[T.m].slice(1).toLowerCase():String(toT).split(/\s+/)[0];
+function labDialAsk(fromT,toT,list){return new Promise(res=>{document.getElementById('labDial')?.remove();
+ const MO=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],Nm=i=>MO[i].charAt(0)+MO[i].slice(1).toLowerCase();
+ const L=(Array.isArray(list)?list:[]).map(x=>Object.assign({},x,labDialMo(x.t))).filter(x=>x.m>=0&&x.y);
+ const now=new Date(),cur=now.getFullYear()*12+now.getMonth(),maxK=now.getDate()>=20?cur+1:cur,key=x=>x.y*12+x.m;
+ const F=labDialMo(fromT);let sel=L.find(x=>x.t===toT)||Object.assign({t:toT},labDialMo(toT));let yr=sel.y||F.y||now.getFullYear();
  const o=document.createElement('div');o.id='labDial';o.className='ld-ov';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Change the plan month');
- o.innerHTML=`<div class="ld-card"><div class="ld-dial"><i class="ld-needle"></i><div class="ld-ring">${MO.map((x,i)=>`<span class="ld-m${i===T.m?' on':''}" style="--a:${i*30}deg"><em>${x}</em></span>`).join('')}</div><div class="ld-hub"><small>PLAN</small><b>${akEsc(nm)}</b><small>${akEsc(T.y)}</small></div></div>
-  <h3 class="ld-h">Turn to ${akEsc(toT)}?</h3><p class="ld-p">The sheet's month (B2) moves from ${akEsc(fromT||'now')} to ${akEsc(toT)}. Everyone sees ${akEsc(toT)}'s plan until you set it back.</p>
-  <div class="ld-btns"><button type="button" class="ld-no">Cancel</button><button type="button" class="ld-yes">Change to ${akEsc(toT)}</button></div></div>`;
- const ring=o.querySelector('.ld-ring'),start=F.m>=0?F.m:T.m,end=T.m>=0?T.m:start;let d=end-start;if(d>6)d-=12;if(d<-6)d+=12;
- ring.style.setProperty('--r',(-start*30)+'deg');document.body.appendChild(o);
- requestAnimationFrame(()=>requestAnimationFrame(()=>{o.classList.add('on');setTimeout(()=>ring.style.setProperty('--r',(-(start+d)*30)+'deg'),180)}));
- const done=v=>{o.classList.remove('on');setTimeout(()=>o.remove(),220);document.removeEventListener('keydown',kd);res(v)},kd=e=>{if(e.key==='Escape')done(false)};
- o.addEventListener('click',e=>{if(e.target===o)done(false)});o.querySelector('.ld-no').onclick=()=>done(false);o.querySelector('.ld-yes').onclick=()=>done(true);document.addEventListener('keydown',kd)})}
+ o.innerHTML=`<div class="ld-card"><div class="ld-dial"><i class="ld-needle"></i><div class="ld-ring">${MO.map((x,i)=>`<button type="button" class="ld-m" data-i="${i}" style="--a:${i*30}deg"><em>${x}</em></button>`).join('')}</div><div class="ld-hub"><small>PLAN</small><b class="ld-hb"></b><small class="ld-hy"></small></div></div>
+  <div class="ld-yr"><button type="button" class="ld-yp" aria-label="Previous year">‹</button><span class="ld-yv"></span><button type="button" class="ld-yn" aria-label="Next year">›</button></div>
+  <h3 class="ld-h"></h3><p class="ld-p"></p><div class="ld-lock" hidden></div>
+  <div class="ld-btns"><button type="button" class="ld-no">Cancel</button><button type="button" class="ld-yes"></button></div></div>`;
+ const ring=o.querySelector('.ld-ring'),$=q=>o.querySelector(q);let rot=-(F.m>=0?F.m:(sel.m>=0?sel.m:0))*30;ring.style.setProperty('--r',rot+'deg');
+ const turnTo=m=>{let tgt=-m*30;while(tgt-rot>180)tgt-=360;while(tgt-rot<-180)tgt+=360;rot=tgt;ring.style.setProperty('--r',rot+'deg')};
+ const lockMsg=x=>{const nxt=new Date(now.getFullYear(),now.getMonth(),20);return Nm(x.m)+' '+x.y+' opens on '+nxt.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' (20 days into this month).'};
+ const paint=()=>{const ys=[...new Set(L.map(x=>x.y))].sort();$('.ld-yv').textContent=yr;$('.ld-yp').disabled=!ys.some(y=>y<yr);$('.ld-yn').disabled=!ys.some(y=>y>yr);
+  o.querySelectorAll('.ld-m').forEach(b=>{const i=+b.dataset.i,e=L.find(x=>x.y===yr&&x.m===i);b.classList.toggle('on',!!(sel&&sel.y===yr&&sel.m===i));b.classList.toggle('na',!e);b.classList.toggle('lk',!!(e&&key(e)>maxK));b.classList.toggle('now',!!(F.m===i&&F.y===yr));b.disabled=!e});
+  $('.ld-hb').textContent=sel.m>=0?Nm(sel.m):'';$('.ld-hy').textContent=sel.y||'';const same=sel.t===fromT;
+  $('.ld-h').textContent=same?'Plan stays on '+sel.t:'Turn to '+sel.t+'?';
+  $('.ld-p').textContent=same?'This is the sheet\'s month now. Tap another month on the dial.':'The sheet\'s month (B2) moves from '+(fromT||'now')+' to '+sel.t+'. Everyone sees '+sel.t+'\'s plan until you set it back.';
+  const y=$('.ld-yes');y.textContent=same?'Keep '+sel.t:'Change to '+sel.t;y.disabled=same};
+ o.addEventListener('click',e=>{const b=e.target.closest('.ld-m');if(!b||b.disabled)return;const i=+b.dataset.i,x=L.find(z=>z.y===yr&&z.m===i);if(!x)return;
+  if(key(x)>maxK){const l=$('.ld-lock');l.textContent='🔒 '+lockMsg(x);l.hidden=false;b.classList.remove('shk');void b.offsetWidth;b.classList.add('shk');try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}return}
+  $('.ld-lock').hidden=true;sel=x;turnTo(i);paint()});
+ $('.ld-yp').onclick=()=>{const ys=[...new Set(L.map(x=>x.y))].filter(y=>y<yr);if(ys.length){yr=Math.max(...ys);paint()}};
+ $('.ld-yn').onclick=()=>{const ys=[...new Set(L.map(x=>x.y))].filter(y=>y>yr);if(ys.length){yr=Math.min(...ys);paint()}};
+ paint();document.body.appendChild(o);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{o.classList.add('on');if(sel.m>=0)setTimeout(()=>turnTo(sel.m),180)}));
+ const done=v=>{o.classList.remove('on');setTimeout(()=>o.remove(),220);document.removeEventListener('keydown',kd);res(v)},kd=e=>{if(e.key==='Escape')done(null)};
+ o.addEventListener('click',e=>{if(e.target===o)done(null)});$('.ld-no').onclick=()=>done(null);$('.ld-yes').onclick=()=>{if(sel.t!==fromT&&!(sel.y&&key(sel)>maxK))done(sel.v!==undefined?{v:sel.v,t:sel.t}:{t:sel.t})};document.addEventListener('keydown',kd)})}
 // The B2 dropdown: the whole plan follows the month, so both tabs are read again.
 async function fcMonth(v){
  if(!labEdit())return;
  const k=CURRENT_ACCOUNT,c=FC[k];if(!c||!c.data||c.moving)return;
- const pick=(c.data.months||[]).find(m=>String(m.v)===v);if(!pick)return;
+ let pick=(c.data.months||[]).find(m=>String(m.v)===v);if(!pick)return;
  // B2 drives the whole sheet, so the dashboard plan changes for everyone too.
- if(!await labDialAsk(c.data.month,pick.t))return;
+ {const ch=await labDialAsk(c.data.month,pick.t,c.data.months);if(!ch)return;pick=(c.data.months||[]).find(m=>m.t===ch.t)||pick}
  if(c.moving)return;
  c.moving=pick.t;c.msg='';c.edit={};fcDraw();
  serverCall('forecastSet',k,{month:pick.v},getAccessToken()).then(r=>{c.moving='';c.data=r;if(AS[k]){AS[k].data=null;AS[k].edit={};AS[k].hj=0}fcDraw()})
@@ -21461,19 +21490,38 @@ async function mrBuild(){
 }
 // The HEMERA owner: emails the report to the team (everyone else can build it and email it to themselves).
 function mrOwner(){return !!(ACCESS_PROFILE&&ACCESS_PROFILE.owner)}
+// v802 which accounts the email carries: USA alone, AR alone, or both in one email. The app builds each account's PDF
+// (opening the other account for a moment when needed) and comes back to the account you were on.
+function mrScopeSet(v){MR.scope=v;drawMonthlyReport()}
+async function mrPdfFor(acc,mk){
+ if(acc===CURRENT_ACCOUNT){if(!MR.pdf||MR.sig!==mrSig()){MR.busy='';await mrBuild()}if(!MR.pdf)throw new Error('The '+(acc==='ar'?'AR':'USA')+' PDF could not be made.');return {pdf:MR.pdf,pages:(MR.pages||[]).length,m:MR.m,acc}}
+ MR.busy='Opening '+(acc==='ar'?'Human Appeal AR':'Human Appeal US')+'…';drawMonthlyReport();
+ if(!await akMcSwitch(acc,mk))throw new Error('Could not open the '+(acc==='ar'?'AR':'USA')+' account on the same month.');
+ MR.pdf=null;MR.pages=null;MR.m=null;MR.busy='';await mrBuild();
+ if(!MR.pdf)throw new Error('The '+(acc==='ar'?'AR':'USA')+' PDF could not be made.');return {pdf:MR.pdf,pages:(MR.pages||[]).length,m:MR.m,acc}}
 async function mrSend(testOnly){
- const m=MR.m;if(!MR.pdf||!m||MR.busy||(!testOnly&&!mrOwner()))return;
+ const m0=MR.m;if(!MR.pdf||!m0||MR.busy||(!testOnly&&!mrOwner()))return;
  if(MR.sig!==mrSig()){MR.msg='The notes changed. Press Rebuild PDF first.';drawMonthlyReport();return}
+ const home=CURRENT_ACCOUNT,other=home==='usa'?'ar':'usa',sc=mrOwner()?(MR.scope||home):home,mk=m0.month,accs=sc==='both'?[home,other]:[sc];
+ const nm=a=>a==='ar'?'AR':'USA',what=accs.length>1?'USA and AR reports go':'The '+nm(accs[0])+' report goes';
  const n=testOnly?1:(MR.people||[]).length;
- if(!testOnly&&!await askSekna({title:'Send the report?',text:`The ${m.label} report goes by email to ${n} ${n===1?'person':'people'} in the team.`,ok:'Send',tone:'info',icon:'mail'}))return;
+ if(!testOnly&&!await askSekna({title:'Send the report?',text:`${what} in one email to ${n} ${n===1?'person':'people'} in the team (${m0.label}).`,ok:'Send',tone:'info',icon:'mail'}))return;
  if(MR.busy)return;
+ const keep={pdf:MR.pdf,pages:MR.pages,m:MR.m};let got=[];
+ try{for(const a of accs)got.push(a===home?{pdf:keep.pdf,pages:(keep.pages||[]).length,m:keep.m,acc:a}:await mrPdfFor(a,mk))}
+ catch(err){MR.busy='';MR.msg='⚠️ '+esc(errorText(err));got=null}
+ if(CURRENT_ACCOUNT!==home){MR.busy='Back to '+(home==='ar'?'Human Appeal AR':'Human Appeal US')+'…';drawMonthlyReport();await akMcSwitch(home,mk)}
+ MR.pdf=keep.pdf;MR.pages=keep.pages;MR.m=keep.m;MR.sig=mrSig();MR.busy='';
+ if(!got){drawMonthlyReport();return}
  MR.busy=testOnly?'Sending it to you…':`Sending to ${n} people…`;MR.msg='';drawMonthlyReport();
- const meta={testOnly:!!testOnly,
-   title:`HEMERA · ${m.meta.dashboardTitle} · ${m.label} results`,
-   fileName:`HEMERA-${m.meta.shortLabel}-${m.label.replace(/\s+/g,'-')}-Results`,
+ const g0=got[0],m=g0.m,fn=g=>`HEMERA-${g.m.meta.shortLabel}-${g.m.label.replace(/\s+/g,'-')}-Results`,W=g=>`${g.m.meta.dashboardTitle}: ${mpWords(g.m)}${g.m.acc.all!=null?` Plan accuracy ${mpPct(g.m.acc.all)}.`:''}`;
+ const meta=got.length>1?{testOnly:!!testOnly,title:`HEMERA · Media Plan USA & AR · ${m.label} results`,fileName:fn(g0),
+   intro:`Here are the ${m.label} media plan results for both accounts. ${W(got[0])} ${W(got[1])} Thank you to the Google Ads team for the hard work this month.`,
+   lines:mpHighlights(m).slice(0,3),pages:g0.pages,month:m.month,account:g0.acc,extra:[{pdf:got[1].pdf,fileName:fn(got[1]),pages:got[1].pages,account:got[1].acc}]}
+  :{testOnly:!!testOnly,title:`HEMERA · ${m.meta.dashboardTitle} · ${m.label} results`,fileName:fn(g0),
    intro:`Here are the ${m.label} media plan results for ${m.meta.dashboardTitle}. ${mpWords(m)}${m.acc.all!=null?` Plan accuracy reached ${mpPct(m.acc.all)}.`:''} Thank you to the Google Ads team for the hard work this month.`,
-   lines:mpHighlights(m).slice(0,3),pages:(MR.pages||[]).length,month:m.month,account:CURRENT_ACCOUNT};
- serverCall('adminSendMonthlyReport',getAccessToken(),MR.pdf,meta).then(r=>{
+   lines:mpHighlights(m).slice(0,3),pages:g0.pages,month:m.month,account:g0.acc};
+ serverCall('adminSendMonthlyReport',getAccessToken(),g0.pdf,meta).then(r=>{
    MR.busy='';MR.msg=r.testOnly?(mrOwner()?'✅ Test sent to your email.':'✅ Sent to your email.'):`✅ Sent to ${r.sent} ${r.sent===1?'person':'people'}.${r.failed&&r.failed.length?' Not sent to: '+esc(r.failed.join(', ')):''}`;drawMonthlyReport();
  }).catch(err=>{MR.busy='';MR.msg='⚠️ '+esc(errorText(err));drawMonthlyReport()});
 }

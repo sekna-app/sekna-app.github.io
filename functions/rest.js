@@ -522,18 +522,34 @@ const R = {
     let link = WEB_PAGE_URL;
     try { link = API_URL + '/report/' + (await reportStore(bytes, fileName)); } catch (e) { console.error('Report store: ' + e.message); }
     const pages = Math.max(1, Math.min(30, Number(meta.pages) || 1)), mb = (bytes.length / 1048576).toFixed(1);
+    // v802 a second account's report can ride in the same email (USA and AR together)
+    const extra = (Array.isArray(meta.extra) ? meta.extra : []).slice(0, 1).map(x => {
+      const b = Buffer.from(String((x && x.pdf) || ''), 'base64');
+      if (!b.length || b.length > REPORT_MAX_BYTES) throw new Error('The second report is empty or too large.');
+      return { bytes: b, fileName: (String(x.fileName || '').replace(/[^\w.\- ]/g, '').slice(0, 80) || 'HEMERA-Report-2').replace(/\.pdf$/i, '') + '.pdf',
+        pages: Math.max(1, Math.min(30, Number(x.pages) || 1)), account: x.account === 'ar' || x.account === 'usa' ? x.account : '', link: WEB_PAGE_URL };
+    });
+    for (const x of extra) { try { x.link = API_URL + '/report/' + (await reportStore(x.bytes, x.fileName)); } catch (e) { console.error('Report store 2: ' + e.message); } }
+    const card = (href, fn, pg, size) => '<a href="' + esc(href) + '" style="display:block;text-decoration:none;margin:0 0 10px">' +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #d5dbe6;border-radius:14px"><tr>' +
+      '<td width="44" style="padding:12px 0 12px 14px"><div style="width:32px;height:32px;border-radius:7px;background:#e5322d;color:#ffffff;font:800 10px Arial,sans-serif;line-height:32px;text-align:center">PDF</div></td>' +
+      '<td style="padding:12px 8px;font-family:Arial,sans-serif"><div style="font-size:13px;font-weight:700;color:#1d2433;word-break:break-word">' + esc(fn) + '</div>' +
+      '<div style="font-size:11.5px;color:#8a92a0;margin-top:2px">' + pg + (pg === 1 ? ' page' : ' pages') + ' · ' + (size / 1048576).toFixed(1) + ' MB</div></td>' +
+      '<td width="40" style="padding:12px 14px 12px 0;text-align:right;font:700 20px Arial,sans-serif;color:#203C8E">&#8681;</td></tr></table></a>';
     // The file itself as a card (name, pages, size) that opens the PDF, like an attachment in a chat.
-    const pdfCard = '<a href="' + esc(link) + '" style="display:block;text-decoration:none;margin:0 0 18px">' +
+    const pdfCard0 = '<a href="' + esc(link) + '" style="display:block;text-decoration:none;margin:0 0 18px">' +
       '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #d5dbe6;border-radius:14px"><tr>' +
       '<td width="44" style="padding:12px 0 12px 14px"><div style="width:32px;height:32px;border-radius:7px;background:#e5322d;color:#ffffff;font:800 10px Arial,sans-serif;line-height:32px;text-align:center">PDF</div></td>' +
       '<td style="padding:12px 8px;font-family:Arial,sans-serif"><div style="font-size:13px;font-weight:700;color:#1d2433;word-break:break-word">' + esc(fileName) + '</div>' +
       '<div style="font-size:11.5px;color:#8a92a0;margin-top:2px">' + pages + (pages === 1 ? ' page' : ' pages') + ' · ' + mb + ' MB</div></td>' +
       '<td width="40" style="padding:12px 14px 12px 0;text-align:right;font:700 20px Arial,sans-serif;color:#203C8E">&#8681;</td></tr></table></a>';
-    const body = P(esc(String(meta.intro || 'The media plan results for the month are attached as a PDF.').slice(0, 300))) + pdfCard;
-    const files = [{ filename: fileName, content: bytes, contentType: 'application/pdf' }];
+    const pdfCard = extra.length ? card(link, fileName, pages, bytes.length) + extra.map(x => card(x.link, x.fileName, x.pages, x.bytes.length)).join('') + '<div style="height:8px"></div>' : pdfCard0;
+    const body = P(esc(String(meta.intro || 'The media plan results for the month are attached as a PDF.').slice(0, 600))) + pdfCard;
+    const files = [{ filename: fileName, content: bytes, contentType: 'application/pdf' }].concat(extra.map(x => ({ filename: x.fileName, content: x.bytes, contentType: 'application/pdf' })));
     // A send to the team goes into the report library too (tests do not).
     if (!meta.testOnly && /^\d{4}-\d{2}$/.test(String(meta.month || '')) && (meta.account === 'usa' || meta.account === 'ar')) {
       try { await libStore(meta.account, meta.month, bytes, fileName, pages); } catch (e) { console.error('Report library: ' + e.message); }
+      for (const x of extra) if (x.account) { try { await libStore(x.account, meta.month, x.bytes, x.fileName, x.pages); } catch (e) { console.error('Report library 2: ' + e.message); } }
     }
     // Each test carries its time, so Gmail shows it as a new email instead of hiding it in the last test's thread.
     const tp = parts(Date.now()), testTag = '[Test ' + tp.hour + ':' + tp.minute + '] ';
@@ -542,7 +558,7 @@ const R = {
     for (const p of people) {
       try {
         await notify.sendMail({ to: p.email, replyTo: 'seknaapp@gmail.com', subject: (meta.testOnly ? testTag : '') + title, title: 'Hi ' + esc(p.name) + ',', html: body,
-          button: { url: link, label: link === WEB_PAGE_URL ? 'Open HEMERA' : 'Download PDF' }, attachments: files });
+          button: extra.length ? { url: WEB_PAGE_URL, label: 'Open HEMERA' } : { url: link, label: link === WEB_PAGE_URL ? 'Open HEMERA' : 'Download PDF' }, attachments: files });
         sent++;
       } catch (err) { console.error('Report to ' + p.email + ' failed: ' + err.message); failed.push(p.email); }
     }
