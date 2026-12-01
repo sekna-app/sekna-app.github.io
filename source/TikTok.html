@@ -11187,6 +11187,7 @@ body.dark-mode .mrp-ph{background:#151a22;border-color:#2a313c;color:#9db7ff}
 /* v808 Alexandra's frame (the owner's pick C · Orbits and stars): a gold ring like the Team Leader with three violet stars, two coloured orbits with small planets */
 .cz-aio .cz-aio-s{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.cz-aio .cz-e{z-index:1}.cz-aio .cz-e img{display:block}
 .cz-aib{background:linear-gradient(90deg,#14245e,#4a2b8f)!important;box-shadow:0 0 0 1.5px #a66cff,0 4px 12px rgba(102,80,255,.3)!important}
+.cv2-met{display:block;margin-left:auto;overflow:visible} /* v811 polished metal accuracy */
 /* v772 the closed button in the owner's pick "Logo orbit": the platform logos stacked */
 .nf-stk{display:flex;align-items:center}.nf-stk .nf-pl{width:24px;height:24px;box-shadow:0 0 0 2px #fff}.nf-stk .nf-pl+.nf-pl{margin-left:-8px}
 .nf-pl{width:18px;height:18px;border-radius:50%;object-fit:contain;background:#fff;flex:none}.nf-pl.all{display:inline-block;background:linear-gradient(135deg,#2c4fb8,#a66cff)}
@@ -21146,6 +21147,12 @@ function mpBeats(m){
  if(m.ly&&m.ly.have&&m.ly.value&&m.a.value>m.ly.value)out.push(`Value ${Math.round((m.a.value/m.ly.value-1)*100)}% above the same Hijri days last year`);
  return out.length?`<div class="cv2-beat">${out.map(t=>`<span>▲ ${esc(t)}</span>`).join('')}</div>`:'';
 }
+
+function mpAccMetal(v){const t=mpPct(v),silver=v!=null&&v<.75,id='acm'+(silver?'s':'g'),w=Math.max(200,String(t).length*86+24);
+ const st=silver?['#ffffff','#e3e7ef','#9aa3b5','#eef1f6','#5d6576']:['#fff4c8','#f0c55e','#c8922e','#f3d17a','#8a611d'];
+ return `<svg class="cv2-met" width="${w}" height="112" viewBox="0 0 ${w} 112" aria-label="${esc(t)}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${st[0]}"/><stop offset=".45" stop-color="${st[1]}"/><stop offset=".55" stop-color="${st[2]}"/><stop offset="1" stop-color="${st[3]}"/></linearGradient></defs>`+
+  `<text x="${w-4}" y="100" text-anchor="end" font-family="HArab,Inter,Arial,sans-serif" font-weight="900" font-size="116" letter-spacing="-3" fill="rgba(0,0,0,.28)" transform="translate(0 6)">${esc(t)}</text>`+
+  `<text x="${w-4}" y="100" text-anchor="end" font-family="HArab,Inter,Arial,sans-serif" font-weight="900" font-size="116" letter-spacing="-3" fill="url(#${id})" stroke="${st[4]}" stroke-width="1.6">${esc(t)}</text></svg>`}
 function mpCover(m){
  
  
@@ -21163,7 +21170,7 @@ function mpCover(m){
  return `<div class="mp-pg mp-cv2">
   <div class="cv2-top"><div class="mp-top">${mpLogo()?`<img src="${mpLogo()}" alt="">`:'<b>HEMERA</b>'}${mpTag(m)}</div>
    <div class="cv2-row"><div><div class="cv2-kick">MEDIA PLAN RESULTS</div><h1>${esc(m.label)}</h1><div class="cv2-sub">${esc(m.hijri)} · ${m.live.length} of ${m.days.length} days</div></div>
-   <div class="cv2-big"><b>${mpPct(m.acc.all)}</b><small>PLAN ACCURACY</small></div></div></div>
+   <div class="cv2-big">${mpAccMetal(m.acc.all)}<small>PLAN ACCURACY</small></div></div></div>
   <div class="cv2-bd"><div class="cv2-w">${esc(mpWords(m))}</div><div class="cv2-ws">Each bar is the month so far against its full plan (the black line). Plan accuracy weighs spend 40%, value 40%, conversions 20%.</div>
    ${mpBeats(m)}
    <div class="cv2-bars">${bar('SPEND',mpK(m.a.spend),mpK(m.pt.spend),m.pt.spend?m.a.spend/m.pt.spend:null)}${bar('CONV.',fmt(m.a.conversions,0),fmt(m.pt.conversions,0),m.pt.conversions?m.a.conversions/m.pt.conversions:null)}${bar('CONV. VALUE',mpK(m.a.value),mpK(m.pt.value),v)}${bar('ROAS',fmt(m.a.roas,2)+'x',fmt(m.pt.roas,2)+'x',m.pt.roas&&m.a.roas!=null?m.a.roas/m.pt.roas:null)}</div>
