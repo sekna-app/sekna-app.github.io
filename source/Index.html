@@ -10895,6 +10895,25 @@ body.dark-mode .ak-go{background:#151a22;color:#9db7ff}
 /* v799 the owner's ask: the budget card looks the same as on a normal day when we spend more; only the over amount is red */
 html body #mtdVarianceCard.vc.over{background:linear-gradient(135deg,#FAFBFD 0%,#D5DAE3 24%,#F4F6F9 46%,#BFC6D2 72%,#E6E9EF 100%)!important;border:1px solid #C3C9D4!important}
 html body #mtdVarianceCard.vc.over #mtdVariance{color:#C63A4A!important}
+/* v800 the Lab's month dial */
+.ld-ov{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:rgba(12,20,50,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);opacity:0;transition:opacity .2s}
+.ld-ov.on{opacity:1}
+.ld-card{width:100%;max-width:360px;max-height:100%;overflow:auto;background:#fff;border-radius:26px;padding:22px 20px 18px;display:grid;gap:12px;justify-items:center;text-align:center;box-shadow:0 24px 60px rgba(12,20,50,.35);transform:translateY(14px) scale(.97);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.ld-ov.on .ld-card{transform:none}
+.ld-dial{--d:min(220px,62vw,38vh);position:relative;width:var(--d);height:var(--d);flex:none}
+.ld-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#eef2ff,#fff,#eef2ff);box-shadow:inset 0 0 0 1px #e6e9f2,0 10px 26px rgba(20,40,110,.12);transform:rotate(var(--r,0deg));transition:transform 1s cubic-bezier(.3,1.3,.4,1)}
+.ld-m{position:absolute;left:50%;top:50%;width:0;height:0;transform:rotate(var(--a)) translateY(calc(var(--d) * -.4))}
+.ld-m em{position:absolute;left:0;top:0;transform:translate(-50%,-50%) rotate(calc(-1 * var(--a) - var(--r,0deg)));font-style:normal;font-size:clamp(9px,2.8vw,11px);font-weight:900;letter-spacing:.06em;color:#8a93a8;transition:transform 1s cubic-bezier(.3,1.3,.4,1),color .3s}
+.ld-m.on em{color:#2c4fb8}
+.ld-needle{position:absolute;left:50%;top:4px;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:14px solid #c9932f;transform:translateX(-50%);z-index:2}
+.ld-hub{position:absolute;inset:28%;border-radius:50%;background:linear-gradient(135deg,#2c4fb8,#14245e);color:#fff;display:grid;place-items:center;align-content:center;box-shadow:0 8px 20px rgba(20,40,110,.3)}
+.ld-hub small{font-size:9px;letter-spacing:.14em;font-weight:900;opacity:.75}.ld-hub b{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:clamp(17px,5.5vw,22px)}
+.ld-h{margin:2px 0 0;font:800 19px 'Space Grotesk',Inter,system-ui,sans-serif;color:#141b33}
+.ld-p{margin:0;font:600 12.5px/1.5 Inter,system-ui,sans-serif;color:#6b7385;max-width:32ch}
+.ld-btns{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;width:100%;margin-top:4px}
+.ld-btns button{border-radius:14px;padding:12px 10px;font:800 13px Inter,system-ui,sans-serif;border:1.5px solid #e6e9f2;background:#fff;color:#141b33;cursor:pointer}.ld-btns .ld-yes{border:0;background:linear-gradient(135deg,#2c4fb8,#14245e);color:#fff}
+body.dark-mode .ld-card{background:#151a22}body.dark-mode .ld-h{color:#eef1f7}body.dark-mode .ld-ring{background:conic-gradient(from 0deg,#1d2433,#151a22,#1d2433);box-shadow:inset 0 0 0 1px #2a313c}body.dark-mode .ld-btns button:not(.ld-yes){background:#1d2433;border-color:#2a313c;color:#eef1f7}
+@media (prefers-reduced-motion:reduce){.ld-ring,.ld-m em{transition:none}}
 /* v772 the closed button in the owner's pick "Logo orbit": the platform logos stacked */
 .nf-stk{display:flex;align-items:center}.nf-stk .nf-pl{width:24px;height:24px;box-shadow:0 0 0 2px #fff}.nf-stk .nf-pl+.nf-pl{margin-left:-8px}
 .nf-pl{width:18px;height:18px;border-radius:50%;object-fit:contain;background:#fff;flex:none}.nf-pl.all{display:inline-block;background:linear-gradient(135deg,#2c4fb8,#a66cff)}
@@ -15190,12 +15209,27 @@ function fcSave(btn){
   .catch(err=>{c.saving=false;c.msg='⚠️ '+esc(errorText(err));fcDraw()});
 }
 
+
+function labDialMo(t){const s=String(t||''),M=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],l=s.toLowerCase(),y=(s.match(/(19|20)\d\d/)||[])[0]||'';
+ let m=M.findIndex(x=>new RegExp('\\b'+x).test(l));if(m<0){const n=s.match(/\b(\d{1,2})[\/.\-](\d{4})|(\d{4})[\/.\-](\d{1,2})\b/);if(n)m=(+(n[1]||n[4]))-1}return {m,y}}
+function labDialAsk(fromT,toT){return new Promise(res=>{document.getElementById('labDial')?.remove();
+ const F=labDialMo(fromT),T=labDialMo(toT),MO=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],nm=T.m>=0?MO[T.m].charAt(0)+MO[T.m].slice(1).toLowerCase():String(toT).split(/\s+/)[0];
+ const o=document.createElement('div');o.id='labDial';o.className='ld-ov';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Change the plan month');
+ o.innerHTML=`<div class="ld-card"><div class="ld-dial"><i class="ld-needle"></i><div class="ld-ring">${MO.map((x,i)=>`<span class="ld-m${i===T.m?' on':''}" style="--a:${i*30}deg"><em>${x}</em></span>`).join('')}</div><div class="ld-hub"><small>PLAN</small><b>${akEsc(nm)}</b><small>${akEsc(T.y)}</small></div></div>
+  <h3 class="ld-h">Turn to ${akEsc(toT)}?</h3><p class="ld-p">The sheet's month (B2) moves from ${akEsc(fromT||'now')} to ${akEsc(toT)}. Everyone sees ${akEsc(toT)}'s plan until you set it back.</p>
+  <div class="ld-btns"><button type="button" class="ld-no">Cancel</button><button type="button" class="ld-yes">Change to ${akEsc(toT)}</button></div></div>`;
+ const ring=o.querySelector('.ld-ring'),start=F.m>=0?F.m:T.m,end=T.m>=0?T.m:start;let d=end-start;if(d>6)d-=12;if(d<-6)d+=12;
+ ring.style.setProperty('--r',(-start*30)+'deg');document.body.appendChild(o);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{o.classList.add('on');setTimeout(()=>ring.style.setProperty('--r',(-(start+d)*30)+'deg'),180)}));
+ const done=v=>{o.classList.remove('on');setTimeout(()=>o.remove(),220);document.removeEventListener('keydown',kd);res(v)},kd=e=>{if(e.key==='Escape')done(false)};
+ o.addEventListener('click',e=>{if(e.target===o)done(false)});o.querySelector('.ld-no').onclick=()=>done(false);o.querySelector('.ld-yes').onclick=()=>done(true);document.addEventListener('keydown',kd)})}
+
 async function fcMonth(v){
  if(!labEdit())return;
  const k=CURRENT_ACCOUNT,c=FC[k];if(!c||!c.data||c.moving)return;
  const pick=(c.data.months||[]).find(m=>String(m.v)===v);if(!pick)return;
  
- if(!await askSekna({title:`Plan ${pick.t}?`,text:`The sheet's month (B2) changes to ${pick.t}. The whole sheet follows it, so the dashboard shows ${pick.t}'s plan for everyone until you set it back.`,ok:`Change to ${pick.t}`,tone:'info',icon:'calendar'}))return;
+ if(!await labDialAsk(c.data.month,pick.t))return;
  if(c.moving)return;
  c.moving=pick.t;c.msg='';c.edit={};fcDraw();
  serverCall('forecastSet',k,{month:pick.v},getAccessToken()).then(r=>{c.moving='';c.data=r;if(AS[k]){AS[k].data=null;AS[k].edit={};AS[k].hj=0}fcDraw()})
