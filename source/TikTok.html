@@ -21148,7 +21148,7 @@ function mpBeats(m){
  return out.length?`<div class="cv2-beat">${out.map(t=>`<span>▲ ${esc(t)}</span>`).join('')}</div>`:'';
 }
 
-function mpAccMetal(v){const t=mpPct(v),silver=v!=null&&v<.75,id='acm'+(silver?'s':'g'),w=Math.max(200,String(t).length*86+24);
+function mpAccMetal(v){const t=mpPct(v),silver=true,id='acm'+(silver?'s':'g'),w=Math.max(200,String(t).length*86+24);
  const st=silver?['#ffffff','#e3e7ef','#9aa3b5','#eef1f6','#5d6576']:['#fff4c8','#f0c55e','#c8922e','#f3d17a','#8a611d'];
  return `<svg class="cv2-met" width="${w}" height="112" viewBox="0 0 ${w} 112" aria-label="${esc(t)}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${st[0]}"/><stop offset=".45" stop-color="${st[1]}"/><stop offset=".55" stop-color="${st[2]}"/><stop offset="1" stop-color="${st[3]}"/></linearGradient></defs>`+
   `<text x="${w-4}" y="100" text-anchor="end" font-family="HArab,Inter,Arial,sans-serif" font-weight="900" font-size="116" letter-spacing="-3" fill="rgba(0,0,0,.28)" transform="translate(0 6)">${esc(t)}</text>`+
