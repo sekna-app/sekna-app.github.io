@@ -21599,7 +21599,8 @@ async function mpCapture(html){
      onclone:doc=>{doc.body.classList.remove('dark-mode','desktop-site-mode','is-sharing');doc.documentElement.classList.remove('desktop-site-mode')}});
  }finally{host.remove()}
 }
-function mrSig(){return [CURRENT_ACCOUNT,(DASH_DATA&&DASH_DATA.generatedAt)||'',MR.notes,MR.notesBy||''].join('|')}
+
+function mrSig(){return [CURRENT_ACCOUNT,MR.notes,MR.notesBy||''].join('|')}
 async function mrBuild(){
  if(MR.busy)return;
  MR.busy='Loading last year…';MR.msg='';drawMonthlyReport();

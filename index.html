@@ -11102,7 +11102,7 @@ body.dark-mode .ld-yr{color:#eef1f7}body.dark-mode .ld-yr button{background:#1d2
 .cz-aiv .cz-e img{display:block;box-shadow:0 0 0 2px #fffdf8}
 .cz-aib{display:inline-block;border-radius:99px;padding:4px 12px;font-size:13px;font-weight:900;color:#fff;background:linear-gradient(90deg,#3d6bff,#a66cff 60%,#ff7ac6);box-shadow:0 4px 12px rgba(102,80,255,.3)}
 /* v804 Google Ads on the cover (the owner's pick C · Big watermark) */
-.cv2-top{position:relative;overflow:hidden}.cv2-gawm{position:absolute;right:-60px;top:-50px;width:360px;height:auto;opacity:.13;pointer-events:none}
+.cv2-top{position:relative;overflow:hidden}.cv2-gawm{position:absolute;right:-50px;top:-8px;width:340px;height:auto;opacity:.13;pointer-events:none;z-index:0}.cv2-top>*:not(.cv2-gawm){position:relative;z-index:1} /* v807 lower, and the accuracy sits on top of it */
 .cv2-gas{display:inline-flex;align-items:center;gap:6px;font-weight:800}.cv2-gas img{width:20px;height:auto}
 /* v804 the report follows the USA / AR filter */
 .mr-nlab{font:900 10.5px Inter,system-ui,sans-serif;letter-spacing:.12em;color:#8a93a8;text-transform:uppercase;margin:6px 0 -4px}
@@ -21334,7 +21334,8 @@ async function mpCapture(html){
      onclone:doc=>{doc.body.classList.remove('dark-mode','desktop-site-mode','is-sharing');doc.documentElement.classList.remove('desktop-site-mode')}});
  }finally{host.remove()}
 }
-function mrSig(){return [CURRENT_ACCOUNT,(DASH_DATA&&DASH_DATA.generatedAt)||'',MR.notes,MR.notesBy||''].join('|')}
+
+function mrSig(){return [CURRENT_ACCOUNT,MR.notes,MR.notesBy||''].join('|')}
 async function mrBuild(){
  mrSync();if(MR.busy)return;
  MR.busy='Loading last year…';MR.msg='';drawMonthlyReport();
@@ -21381,8 +21382,8 @@ function mrSync(){const a=CURRENT_ACCOUNT;MR.built=MR.built||{};MR.notesAcc=MR.n
  if(MR.acc){if(MR.pdf)MR.built[MR.acc]={pdf:MR.pdf,pages:MR.pages,m:MR.m,sig:MR.sig};MR.notesAcc[MR.acc]={t:MR.notes||'',by:MR.notesBy||''}}
  const b=MR.built[a],n=MR.notesAcc[a]||{t:'',by:''};MR.notes=n.t;MR.notesBy=n.by;
  if(b){MR.pdf=b.pdf;MR.pages=b.pages;MR.m=b.m;MR.sig=b.sig}else{MR.pdf=null;MR.pages=null;MR.m=null;MR.sig=''}
- MR.acc=a;if(MR.scope&&MR.scope!=='both')MR.scope=a}
-function mrScopeSet(v){if(MR.busy)return;MR.scope=v;if(v!=='both'&&v!==CURRENT_ACCOUNT){try{switchAccount(v)}catch(e){}}drawMonthlyReport()}
+ MR.acc=a}
+function mrScopeSet(v){if(MR.busy)return;MR.scope=v;drawMonthlyReport()}
 function mrMonthKey(){const d=(DASH_DATA&&DASH_DATA.dayPlan)||[];return d[0]?d[0].date.slice(0,7):''}
 async function mrPdfFor(acc,mk){mrSync();
  if(acc===CURRENT_ACCOUNT){if(!MR.pdf||MR.sig!==mrSig()){MR.busy='';await mrBuild()}if(!MR.pdf)throw new Error('The '+(acc==='ar'?'AR':'USA')+' PDF could not be made.');return {pdf:MR.pdf,pages:(MR.pages||[]).length,m:MR.m,acc}}
@@ -21417,7 +21418,7 @@ async function mrSend(testOnly){mrSync();
    MR.busy='';MR.msg=r.testOnly?(mrOwner()?'✅ Test sent to your email.':'✅ Sent to your email.'):`✅ Sent to ${r.sent} ${r.sent===1?'person':'people'}.${r.failed&&r.failed.length?' Not sent to: '+esc(r.failed.join(', ')):''}`;drawMonthlyReport();
  }).catch(err=>{MR.busy='';MR.msg='⚠️ '+esc(errorText(err));drawMonthlyReport()});
 }
-function mrPagesHtml(){const B=MR.built||{},sc=mrOwner()?(MR.scope||CURRENT_ACCOUNT):CURRENT_ACCOUNT,list=sc==='both'?['usa','ar']:[CURRENT_ACCOUNT];
+function mrPagesHtml(){const B=MR.built||{},sc=mrOwner()?(MR.scope||CURRENT_ACCOUNT):CURRENT_ACCOUNT,list=sc==='both'?['usa','ar']:[sc];
  return list.map(a=>{const pg=a===CURRENT_ACCOUNT?MR.pages:(B[a]&&B[a].pages),nm=a==='ar'?'AR':'USA';
   const head=list.length>1?`<div class="mrp-acc">${nm}</div>`:'';
   return head+(pg&&pg.length?`<div class="mrp-thumbs">${pg.map((s,i)=>`<img src="${s}" alt="${nm} page ${i+1}">`).join('')}</div>`
@@ -21448,10 +21449,10 @@ function drawMonthlyReport(){
    ${running?`<p class="mr3-st">Day ${live} of ${days.length} · month in progress</p>`:`<p class="mr3-st">The month is complete · ${days.length} days.</p>`}</div>
    <div class="mr3-in"><small>INSIDE THE REPORT</small>${['Results vs the plan','Week by week','Every campaign type','Last year, same days','Your notes for the team'].map((t,i)=>`<span><u>${String(i+1).padStart(2,'0')}</u>${t}</span>`).join('')}</div></div>
   ${mrOwner()?`<div class="mr-scope" role="group" aria-label="Which accounts">${[['usa','USA'],['ar','AR'],['both','USA + AR in one email']].map(([k,l])=>`<button type="button" class="${(MR.scope||CURRENT_ACCOUNT)===k?'on':''}" onclick="mrScopeSet('${k}')" ${MR.busy?'disabled':''}>${l}</button>`).join('')}</div>`:''}
-  ${ACCESS_PROFILE&&ACCESS_PROFILE.isAdmin?(mrOwner()&&(MR.scope||CURRENT_ACCOUNT)==='both'?`<div class="mr-both"><span>Alexandra writes for each account on its own.</span><button type="button" onclick="aknRun('month');aknRun('month-x')">Ask her for both</button></div><div class="mr-nlab">Notes for the ${CURRENT_ACCOUNT==='ar'?'AR':'USA'} report</div><div class="mr-notes akn" id="akn-month">${aknHtml('month')}</div><div class="mr-nlab">Notes for the ${aknOther()==='ar'?'AR':'USA'} report</div><div class="mr-notes akn" id="akn-month-x">${aknHtml('month-x')}</div>`:`<div class="mr-nlab">Notes for the ${CURRENT_ACCOUNT==='ar'?'AR':'USA'} report</div><div class="mr-notes akn" id="akn-month">${aknHtml('month')}</div>`):''}
+  ${ACCESS_PROFILE&&ACCESS_PROFILE.isAdmin?(mrOwner()&&(MR.scope||CURRENT_ACCOUNT)==='both'?`<div class="mr-both"><span>Alexandra writes for each account on its own.</span><button type="button" onclick="aknRun('month');aknRun('month-x')">Ask her for both</button></div><div class="mr-nlab">Notes for the ${CURRENT_ACCOUNT==='ar'?'AR':'USA'} report</div><div class="mr-notes akn" id="akn-month">${aknHtml('month')}</div><div class="mr-nlab">Notes for the ${aknOther()==='ar'?'AR':'USA'} report</div><div class="mr-notes akn" id="akn-month-x">${aknHtml('month-x')}</div>`:(()=>{const sc=mrOwner()?(MR.scope||CURRENT_ACCOUNT):CURRENT_ACCOUNT,k=sc===CURRENT_ACCOUNT?'month':'month-x';return `<div class="mr-nlab">Notes for the ${sc==='ar'?'AR':'USA'} report</div><div class="mr-notes akn" id="akn-${k}">${aknHtml(k)}</div>`})()):''}
   ${MR.busy?`<div class="mrp-busy"><span class="lab-spin dark"></span>${esc(MR.busy)}</div>`:''}
   ${MR.msg?`<div class="mrp-msg">${MR.msg}</div>`:''}
-  ${MR.pages||(mrOwner()&&(MR.scope||CURRENT_ACCOUNT)==='both')?`${mrOwner()?mrPagesHtml():`<div class="mrp-thumbs">${(MR.pages||[]).map((s,i)=>`<img src="${s}" alt="Page ${i+1}">`).join('')}</div>`}
+  ${MR.pages||(mrOwner()&&(MR.scope||CURRENT_ACCOUNT)!==CURRENT_ACCOUNT)?`${mrOwner()?mrPagesHtml():`<div class="mrp-thumbs">${(MR.pages||[]).map((s,i)=>`<img src="${s}" alt="Page ${i+1}">`).join('')}</div>`}
    ${mrOwner()?`<div class="mr-send"><button type="button" class="mr3-mail" onclick="mrSend(true)" ${MR.busy?'disabled':''}>Send a test to me</button>
    <button type="button" class="mr3-go" onclick="mrSend(false)" ${MR.busy||!ppl.length?'disabled':''}>Email to the team${ppl.length?` (${ppl.length})`:''}</button></div>
    <div class="mrp-ppl">${ppl.length?`Goes to: ${ppl.map(p=>esc(p.name)).join(', ')}`:'Loading who it goes to…'}</div>`:`<div class="mr-send"><button type="button" class="mr3-go" onclick="mrSend(true)" ${!MR.pdf||MR.busy?'disabled':''}>Send it to me</button></div>`}`:''}`;
