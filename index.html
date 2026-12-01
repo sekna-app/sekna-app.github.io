@@ -11069,6 +11069,8 @@ body.dark-mode .ak-go{background:#151a22;color:#9db7ff}
 /* v797 spend past the month's budget (the owner's pick "B · Red overflow bar") */
 .g1-gap b.over{color:#ff9aa5!important}.g1-gap b.warn{color:#ffd27a!important}.g1-gap b.beh{color:#9fd0ff!important}
 .g1-gap>div.g1-ovr{background:rgba(255,107,122,.18)!important;box-shadow:inset 0 0 0 1.5px rgba(255,138,150,.45)}
+.g1-ovs{display:block;margin-top:3px;font:700 11.5px Inter,system-ui,sans-serif;color:#c9d3f5;letter-spacing:0;text-transform:none}.g1-ovs b{color:#fff;font:inherit;font-weight:900} /* v820 */
+.g1-gap>div.g1-ovr #mGap{color:#ff9aa5!important}
 .g1-ovc{font-style:normal;display:inline-block;margin-left:4px;border-radius:99px;padding:1px 7px;background:rgba(255,138,150,.22);color:#ffc2c8;font-size:9.5px;letter-spacing:.06em;vertical-align:1px}
 .sx-fbar{position:relative}.g1-ovb{position:absolute;top:0;bottom:0;border-radius:0 99px 99px 0;background:repeating-linear-gradient(135deg,#ff6b7a 0 5px,#ff9aa5 5px 10px)}
 .ox-bar .ox-ovb{position:absolute;top:0;bottom:0;border-radius:0 99px 99px 0;background:repeating-linear-gradient(135deg,#c63a4a 0 4px,#ef8a7a 4px 8px)}
@@ -17104,9 +17106,12 @@ function renderMonthForecast(x,m,d){
  
  const ovB=planSpend&&spend>planSpend?spend-planSpend:0,gTile=document.getElementById('mGap')?.parentElement;
  if(gTile)gTile.classList.toggle('g1-ovr',!!ovB);
- {const gl=document.getElementById('mGapL');if(gl)gl.innerHTML=ovB?`Over budget <em class="g1-ovc">⚠ ${(spend/planSpend*100).toFixed(1)}%</em>`:gap>=0?'Spending ahead':'Behind pace'}
+ {const gl=document.getElementById('mGapL');if(gl)gl.innerHTML=ovB?'Over budget':gap>=0?'Spending ahead':'Behind pace'}
  const ge=document.getElementById('mGap');if(ge){ge.textContent=ovB?'+'+money(ovB):pace?(gap>=0?'+':'−')+money(Math.abs(gap)):'—';ge.className=ovB?'over':gap>=0?'warn':'beh'}
  text('mLeft',planSpend?money(Math.max(planSpend-spend,0)):'—');
+ 
+ {const put=(id,t)=>{const b=document.getElementById(id);if(!b)return;let x=b.parentElement.querySelector('.g1-ovs');if(!t){if(x)x.remove();return}if(!x){x=document.createElement('span');x.className='g1-ovs';b.after(x)}x.innerHTML=t};
+  put('mGap',ovB?`<b>${(spend/planSpend*100).toFixed(1)}%</b> of target`:'');put('mLeft',ovB?'Target reached':'')}
  
  text('mLeft2',planSpend?money(Math.max(planSpend-spend,0)):'—');
  {const g2=document.getElementById('mGap2');if(g2)g2.innerHTML=ovB?`Over budget <b class="over">⚠ +${esc(money(ovB))}</b>`:pace?`${gap>=0?'Spending ahead':'Behind pace'} <b class="${gap>=0?'warn':'beh'}">${gap>=0?'+':'−'}${esc(money(Math.abs(gap)))}</b>`:'—'}
