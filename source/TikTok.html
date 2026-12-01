@@ -11188,6 +11188,11 @@ body.dark-mode .mrp-ph{background:#151a22;border-color:#2a313c;color:#9db7ff}
 .cz-aio .cz-aio-s{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.cz-aio .cz-e{z-index:1}.cz-aio .cz-e img{display:block}
 .cz-aib{background:linear-gradient(90deg,#14245e,#4a2b8f)!important;box-shadow:0 0 0 1.5px #a66cff,0 4px 12px rgba(102,80,255,.3)!important}
 .cv2-met{display:block;margin-left:auto;overflow:visible} /* v811 polished metal accuracy */
+/* v813 the season card under the clicks bar on a computer; the day's tiles left / over on a double tap */
+#scdHome.scd-desk{margin:0;grid-column:1/-1!important;grid-row:3!important}
+#overviewPanel:has(>#scdHome.scd-desk)>.yoy,#overviewPanel:has(>#scdHome.scd-desk)>.top-projects{grid-row:4!important}
+#overviewPanel .grid.kpis.dxl-on .k4card{box-shadow:0 0 0 2px #e2b874,0 10px 24px rgba(20,40,110,.18)!important}
+.dxl-n{font-variant-numeric:tabular-nums}.k4card.dxl-over .kpi-value{color:#7dffb3!important}.k4card.dxl-bad .kpi-value{color:#ffb3bb!important}
 /* v772 the closed button in the owner's pick "Logo orbit": the platform logos stacked */
 .nf-stk{display:flex;align-items:center}.nf-stk .nf-pl{width:24px;height:24px;box-shadow:0 0 0 2px #fff}.nf-stk .nf-pl+.nf-pl{margin-left:-8px}
 .nf-pl{width:18px;height:18px;border-radius:50%;object-fit:contain;background:#fff;flex:none}.nf-pl.all{display:inline-block;background:linear-gradient(135deg,#2c4fb8,#a66cff)}
@@ -14154,6 +14159,7 @@ function render(d,opts){
  kpi('kValue','tValue','dValue','pValue',money(x.value),money(x.planValue),x.valueAchievement,false);
  kpi('kConv','tConv','dConv','pConv',fmt(x.conversions,0),fmt(x.planConversions,1),x.convAchievement,false);
  kpi('kRoas','tRoas','dRoas','pRoas',roas!=null?fmt(roas,2)+'x':'—',planRoas!=null?fmt(planRoas,2)+'x':'—',roasAch,false);
+ DXL.rows=[['kSpend',+x.spend||0,+x.targetSpend||0,'m'],['kConv',+x.conversions||0,+x.planConversions||0,'n'],['kValue',+x.value||0,+x.planValue||0,'m'],['kRoas',roas,planRoas,'x']];if(DXL.on)dxlPaint();
  drawKpiSparks(d,{Spend:x.spendAchievement,Conv:x.convAchievement,Value:x.valueAchievement,Roas:roasAch});
 
  text('topCPA',money(x.cpa,2));
@@ -21785,11 +21791,27 @@ function scardToday(){
  if(mo===12&&dd>=26){const n=32-dd;return {k:'yearend',sub:`Day ${dd-25} of 6 · ${n===1?'New year tomorrow':n+' days to the new year'}`,p:(dd-25)/6*100}}
  if(mo===12)return {k:'tax',sub:`Day ${dd} of 31 · ${31-dd===0?'Last day':pl(31-dd,'day')+' left'}`,p:dd/31*100};
  return null}
+
+const DXL={on:false,tap:0,rows:[]};
+function dxlPaint(){const g=document.querySelector('#overviewPanel .grid.kpis');if(g)g.classList.toggle('dxl-on',DXL.on);
+ DXL.rows.forEach(([id,done,plan,kind])=>{const e=document.getElementById(id);if(!e)return;const card=e.closest('.k4card'),l=card&&card.querySelector('.kpi-label');
+  if(!DXL.on){if(e.dataset.v0!=null){e.innerHTML=e.dataset.v0;delete e.dataset.v0}if(l&&l.dataset.n0!=null){l.firstChild.textContent=l.dataset.n0;delete l.dataset.n0}if(card)card.classList.remove('dxl-over','dxl-bad');return}
+  if(done==null||!plan){return}
+  if(e.dataset.v0==null)e.dataset.v0=e.innerHTML;if(l&&l.dataset.n0==null)l.dataset.n0=l.firstChild.textContent;
+  const d=done-plan,F=v=>kind==='m'?money(Math.abs(v)):kind==='x'?fmt(Math.abs(v),2)+'x':fmt(Math.abs(v),kind==='n'?0:1),over=d>=0,bad=id==='kSpend'?over&&d>0:!over;
+  e.innerHTML=over?`<span class="dxl-n">${id==='kSpend'?'⚠ ':'✓ '}+${F(d)}</span>`:`<span class="dxl-n">${F(d)}</span>`;
+  if(l)l.firstChild.textContent=l.dataset.n0+(over?(id==='kSpend'?' over plan':' over target'):' left');
+  if(card){card.classList.toggle('dxl-over',over&&id!=='kSpend');card.classList.toggle('dxl-bad',id==='kSpend'&&d>0)}})}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#overviewPanel .grid.kpis .k4card');if(!t)return;const n=Date.now();if(n-DXL.tap<350){DXL.tap=0;DXL.on=!DXL.on;dxlPaint();try{getSelection().removeAllRanges()}catch(_){}}else DXL.tap=n});
 function scardHome(){const g=document.querySelector('#overviewPanel>.grid.kpis');if(!g)return;let el=document.getElementById('scdHome');
  const t=(()=>{try{return scardToday()}catch(e){return null}})();
  if(!t){if(el)el.remove();return}
  const html=scardHtml(t.k,t.sub,t.p,0,window.innerWidth<1100);if(el&&el.dataset.v===html)return;
- if(!el){el=document.createElement('div');el.id='scdHome';g.insertBefore(el,g.firstChild)}el.dataset.v=html;el.innerHTML=html}
+ if(!el){el=document.createElement('div');el.id='scdHome'}
+ 
+ const qs=document.querySelector('#overviewPanel>.quick-metrics-strip'),desk=window.innerWidth>=1100&&qs;
+ if(desk){if(el.previousElementSibling!==qs)qs.after(el)}else if(el.parentElement!==g||g.firstChild!==el)g.insertBefore(el,g.firstChild);
+ el.classList.toggle('scd-desk',!!desk);el.dataset.v=html;el.innerHTML=html}
 function salHtml(){
  if(SAL.err&&!SAL.data)return `<div class="sk-admin-empty">${esc(SAL.err)}</div>`;
  if(!SAL.data)return '<div class="sk-admin-empty">Loading…</div>';
