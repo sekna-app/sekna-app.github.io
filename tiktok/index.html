@@ -11294,6 +11294,15 @@ body.dark-mode .ak-go{background:#151a22;color:#9db7ff}
 /* v796 a voice reply stays on one line: the time never breaks letter by letter, the bars shrink to fit the bubble */
 .ak-vb{flex-wrap:nowrap;max-width:100%;min-width:0;direction:ltr}.ak-vb>span{flex:1 1 auto;min-width:0;overflow:hidden}.ak-vb>.ak-ic,.ak-vb>svg{flex:none}.ak-vb b{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ak-m.h .ak-vb{display:flex;width:100%;box-sizing:border-box}
+/* v797 spend past the month's budget (the owner's pick "B · Red overflow bar") */
+.g1-gap b.over{color:#ff9aa5!important}.g1-gap b.warn{color:#ffd27a!important}.g1-gap b.beh{color:#9fd0ff!important}
+.g1-gap>div.g1-ovr{background:rgba(255,107,122,.18)!important;box-shadow:inset 0 0 0 1.5px rgba(255,138,150,.45)}
+.g1-ovc{font-style:normal;display:inline-block;margin-left:4px;border-radius:99px;padding:1px 7px;background:rgba(255,138,150,.22);color:#ffc2c8;font-size:9.5px;letter-spacing:.06em;vertical-align:1px}
+.sx-fbar{position:relative}.g1-ovb{position:absolute;top:0;bottom:0;border-radius:0 99px 99px 0;background:repeating-linear-gradient(135deg,#ff6b7a 0 5px,#ff9aa5 5px 10px)}
+.ox-bar .ox-ovb{position:absolute;top:0;bottom:0;border-radius:0 99px 99px 0;background:repeating-linear-gradient(135deg,#c63a4a 0 4px,#ef8a7a 4px 8px)}
+.ox-tile.sp-ovr .ox-pc{background:#fde6e9!important;color:#c63a4a!important}
+.oxl-hit.bad{color:#c63a4a}
+.sx-hs b.over{color:#c63a4a}.sx-hs b.warn{color:#b9770e}.sx-hs b.beh{color:#2c4fb8}
 /* v772 the closed button in the owner's pick "Logo orbit": the platform logos stacked */
 .nf-stk{display:flex;align-items:center}.nf-stk .nf-pl{width:24px;height:24px;box-shadow:0 0 0 2px #fff}.nf-stk .nf-pl+.nf-pl{margin-left:-8px}
 .nf-pl{width:18px;height:18px;border-radius:50%;object-fit:contain;background:#fff;flex:none}.nf-pl.all{display:inline-block;background:linear-gradient(135deg,#2c4fb8,#a66cff)}
@@ -14494,7 +14503,7 @@ function oxLeftFmt(v,m){return m?money(v):fmt(v,0)}
 function oxLeftFlip(){OXL.on=!OXL.on;oxLeftDress();const D=650,t0=performance.now();
  OXL.rows.forEach(([id,done,plan,m])=>{const e=document.getElementById(id);if(!e||!plan)return;
   
-  if(OXL.on&&plan-done<=0){const l=e.parentElement&&e.parentElement.querySelector('.ox-lbl');if(l){if(!l.dataset.n)l.dataset.n=l.textContent;l.textContent=l.dataset.n+' over target'}const ov=done-plan;e.innerHTML='<span class="oxl-hit">✓ <span class="oxl-n">+'+oxLeftFmt(0,m)+'</span> over</span>';const n=e.querySelector('.oxl-n');const st=t=>{const k=Math.min(1,(t-t0)/D),q=1-Math.pow(1-k,3);n.textContent='+'+oxLeftFmt(ov*q,m);if(k<1)requestAnimationFrame(st)};if(matchMedia('(prefers-reduced-motion: reduce)').matches)n.textContent='+'+oxLeftFmt(ov,m);else requestAnimationFrame(st);return}const a=OXL.on?done:Math.max(0,plan-done),b=OXL.on?Math.max(0,plan-done):done;
+  if(OXL.on&&plan-done<=0){const sp=id==='mtdSpend',l=e.parentElement&&e.parentElement.querySelector('.ox-lbl');if(l){if(!l.dataset.n)l.dataset.n=l.textContent;l.textContent=l.dataset.n+(sp?' over budget':' over target')}const ov=done-plan;e.innerHTML='<span class="oxl-hit'+(sp?' bad':'')+'">'+(sp?'⚠':'✓')+' <span class="oxl-n">+'+oxLeftFmt(0,m)+'</span> over</span>';const n=e.querySelector('.oxl-n');const st=t=>{const k=Math.min(1,(t-t0)/D),q=1-Math.pow(1-k,3);n.textContent='+'+oxLeftFmt(ov*q,m);if(k<1)requestAnimationFrame(st)};if(matchMedia('(prefers-reduced-motion: reduce)').matches)n.textContent='+'+oxLeftFmt(ov,m);else requestAnimationFrame(st);return}const a=OXL.on?done:Math.max(0,plan-done),b=OXL.on?Math.max(0,plan-done):done;
   const l=e.parentElement&&e.parentElement.querySelector('.ox-lbl');if(l){if(!l.dataset.n)l.dataset.n=l.textContent;l.textContent=OXL.on?l.dataset.n+' left':l.dataset.n}
   const step=t=>{const k=Math.min(1,(t-t0)/D),q=1-Math.pow(1-k,3);e.textContent=oxLeftFmt(a+(b-a)*q,m);if(k<1)requestAnimationFrame(step)};
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)e.textContent=oxLeftFmt(b,m);else requestAnimationFrame(step)})}
@@ -14530,6 +14539,9 @@ function renderMtd(d){
  oxHs('mtdSpendPlan',percent(spendAch),money(m.planSpend));
  setProgress('mtdSpendBar',spendAch);
  document.getElementById('mtdSpendBar')?.classList.toggle('over',spendAch>1);
+ 
+ {const bar=document.getElementById('mtdSpendBar'),wrap=bar&&bar.parentElement,tile=bar&&bar.closest('.ox-tile');if(tile)tile.classList.toggle('sp-ovr',spendAch>1);
+  let ov=wrap&&wrap.querySelector('.ox-ovb');if(wrap&&spendAch>1){if(!ov){ov=document.createElement('i');ov.className='ox-ovb';wrap.appendChild(ov)}const at=100/spendAch;bar.style.width=at+'%';ov.style.left=at+'%';ov.style.width=(100-at)+'%'}else if(ov)ov.remove()}
 
  text('mtdRevenue',money(m.actualValue));
  oxHs('mtdRevenuePlan',percent(valueAch),money(m.planValue));
@@ -14567,7 +14579,7 @@ function renderMtd(d){
  
  {const pc=pace==null?1:pace||1,frame=(id,st)=>{const t=document.getElementById(id)&&document.getElementById(id).closest('.ox-tile');if(t){t.classList.remove('st-g','st-a','st-r');if(st)t.classList.add('st-'+st)}};
   const sr=spendAch/pc,vr=valueAch/pc,cr=cP?(cA/cP)/pc:null;
-  frame('mtdSpend',!isFinite(sr)?'':Math.abs(sr-1)<=.1?'g':sr>1.2||sr<.7?'r':'a');
+  frame('mtdSpend',spendAch>1?'r':!isFinite(sr)?'':Math.abs(sr-1)<=.1?'g':sr>1.2||sr<.7?'r':'a');
   frame('mtdConv',cr==null||!isFinite(cr)?'':cr>=.95?'g':cr>=.8?'a':'r');
   frame('mtdRevenue',!isFinite(vr)?'':vr>=.95?'g':vr>=.8?'a':'r');
 }
@@ -17240,15 +17252,23 @@ function renderMonthForecast(x,m,d){
  if(pe){pe.hidden=!pace;pe.style.left=(pr*100)+'%';pe.classList.toggle('r',pr>.72);pe.classList.toggle('l',pr<.28)}
  text('mPaceLbl',pace?`Today ${money(pace)}`:'');
  const gap=spend-pace;
- text('mGapL',gap>=0?'Ahead of pace':'Behind pace');
- const ge=document.getElementById('mGap');if(ge){ge.textContent=pace?(gap>=0?'+':'−')+money(Math.abs(gap)):'—';ge.className=gap>=0?'up':'down'}
+ 
+ 
+ const ovB=planSpend&&spend>planSpend?spend-planSpend:0,gTile=document.getElementById('mGap')?.parentElement;
+ if(gTile)gTile.classList.toggle('g1-ovr',!!ovB);
+ {const gl=document.getElementById('mGapL');if(gl)gl.innerHTML=ovB?`Over budget <em class="g1-ovc">⚠ ${(spend/planSpend*100).toFixed(1)}%</em>`:gap>=0?'Spending ahead':'Behind pace'}
+ const ge=document.getElementById('mGap');if(ge){ge.textContent=ovB?'+'+money(ovB):pace?(gap>=0?'+':'−')+money(Math.abs(gap)):'—';ge.className=ovB?'over':gap>=0?'warn':'beh'}
  text('mLeft',planSpend?money(Math.max(planSpend-spend,0)):'—');
  
  text('mLeft2',planSpend?money(Math.max(planSpend-spend,0)):'—');
- {const g2=document.getElementById('mGap2');if(g2)g2.innerHTML=pace?`${gap>=0?'Ahead of pace':'Behind pace'} <b class="${gap>=0?'up':'down'}">${gap>=0?'+':'−'}${esc(money(Math.abs(gap)))}</b>`:'—'}
- setProgress('mSpendBar',planSpend?spend/planSpend:0);
+ {const g2=document.getElementById('mGap2');if(g2)g2.innerHTML=ovB?`Over budget <b class="over">⚠ +${esc(money(ovB))}</b>`:pace?`${gap>=0?'Spending ahead':'Behind pace'} <b class="${gap>=0?'warn':'beh'}">${gap>=0?'+':'−'}${esc(money(Math.abs(gap)))}</b>`:'—'}
+ setProgress('mSpendBar',ovB?planSpend/spend:planSpend?spend/planSpend:0);
+ {const fb=document.getElementById('mSpendBar')?.parentElement,bw=fb&&fb.parentElement;let ov=fb&&fb.querySelector('.g1-ovb');
+  if(fb&&ovB){if(!ov){ov=document.createElement('span');ov.className='g1-ovb';fb.appendChild(ov)}const at=planSpend/spend*100;ov.style.left=at+'%';ov.style.width=(100-at)+'%';
+   const en=bw&&bw.querySelector('.g1-end');if(en)en.style.left='calc('+at+'% - 1px)';const pe2=document.getElementById('mPace');if(pe2&&pace)pe2.style.left=Math.min(100,pace/spend*100)+'%'}
+  else{if(ov)ov.remove();const en=bw&&bw.querySelector('.g1-end');if(en)en.style.left=''}}
  const proj=document.getElementById('mSpendProj');
- if(proj){
+ if(proj&&ovB){proj.style.width='0'}else if(proj){
    const start=planSpend?Math.min(spend/planSpend,1):0;
    const end=(planSpend&&projSpend!=null)?Math.min(projSpend/planSpend,1):start;
    proj.style.left=(start*100)+'%';proj.style.width=(Math.max(end-start,0)*100)+'%';
