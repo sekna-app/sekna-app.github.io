@@ -8267,7 +8267,9 @@ window.addEventListener('load',function(){
     @keyframes spOrbit{to{transform:rotate(0);opacity:1}}
     @keyframes spLine{to{transform:scaleX(1)}}
     .lsp.rm .lsp-row,.lsp.rm .lsp-pr{animation:none;opacity:1;transform:none}
-    .sks.sks-wait,.sks.sks-wait *{animation-play-state:paused!important} /* v816 the season page waits under Goldline, then its logo and bar play */
+    .sks.sks-wait,.sks.sks-wait *{animation-play-state:paused!important}
+#launchSp .lsp-mk{animation-duration:.4s!important}#launchSp .lsp-ln{animation-delay:.35s!important}#launchSp .lsp-tg{animation-delay:.45s!important} /* v818 a one-second HEMERA */
+.sks.sks-art .sks-bar i{animation-duration:.75s!important;animation-delay:.1s!important}.sks.sks-art .sks-bar{animation-delay:0s!important} /* v816 the season page waits under Goldline, then its logo and bar play */
     /* v325 the old splash logo never shows (season picture only, on reloads) */
     .sks.sks-nolg .sks-brand,.sks.sks-nolg .sks-ln,.sks.sks-nolg .sks-tg,.sks.sks-nolg .sks-rvb{display:none!important}
     @keyframes ab3GlIn{to{opacity:1;transform:none}}@keyframes ab3GlDraw{to{stroke-dashoffset:0}}
@@ -10975,8 +10977,7 @@ body.dark-mode .nf-ddb,body.dark-mode .nf-ddm{background:#151a22;border-color:#2
 </head>
 <body>
 <div class="lsp" id="launchSp" aria-hidden="true">
-  <div class="lsp-s1" id="lspS1"><div class="lsp-row"><svg viewBox="0 0 64 64"><path d="M46 18A21 21 0 1 0 50 36" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/><path d="M33 34h27" stroke="#E2B874" stroke-width="7" stroke-linecap="round"/><circle cx="47" cy="14" r="4" fill="#E2B874"/></svg><div class="lsp-col"><b>Gold<em>line</em></b><i>STUDIO</i></div></div><div class="lsp-pr">PRESENTS</div></div>
-  <div class="lsp-s2" id="lspS2"><img class="lsp-mk" src="icons/hm-mark.png?v=1" alt=""><div class="lsp-wm"><span style="animation-delay:0.70s">H</span><span style="animation-delay:0.77s">E</span><span style="animation-delay:0.84s">M</span><span class="g" style="animation-delay:0.91s">E</span><span style="animation-delay:0.98s">R</span><span style="animation-delay:1.05s">A</span></div><div class="lsp-ln"></div><div class="lsp-tg">DAY BY DAY</div></div>
+  <div class="lsp-s2 on" id="lspS2"><img class="lsp-mk" src="icons/hm-mark.png?v=1" alt=""><div class="lsp-wm"><span style="animation-delay:0.10s">H</span><span style="animation-delay:0.14s">E</span><span style="animation-delay:0.18s">M</span><span class="g" style="animation-delay:0.23s">E</span><span style="animation-delay:0.27s">R</span><span style="animation-delay:0.31s">A</span></div><div class="lsp-ln"></div><div class="lsp-tg">DAY BY DAY</div></div>
 </div>
 <script>
 (function(){var sp=document.getElementById('launchSp');if(!sp)return;var seen=false;
@@ -10989,23 +10990,10 @@ body.dark-mode .nf-ddb,body.dark-mode .nf-ddm{background:#151a22;border-color:#2
  var rm=false;try{rm=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
  T(function(){
  
- var ss=window.__hmSsn&&document.getElementById('skSplash'),dk=false;try{dk=matchMedia('(min-width:1100px)').matches}catch(e){}
- if(ss){var go=function(at,hold){T(function(){ss.classList.remove('sks-wait');sp.classList.add('out')},at);T(function(){sp.remove()},at+300);
-   T(function(){ss.classList.add('out');T(function(){if(ss.parentNode)ss.remove()},460)},at+hold)};
-  if(rm){sp.classList.add('rm');go(600,700);return}
-  var qq=dk?.65:1;if(dk){sp.classList.add('dkq');[].forEach.call(sp.querySelectorAll('.lsp-s1 [style*="animation-delay"]'),function(e){e.style.animationDelay=(parseFloat(e.style.animationDelay)*.65).toFixed(2)+'s'})}
-  T(function(){document.getElementById('lspS1').classList.add('out')},1500*qq);go(1850*qq,dk?2000:2300);return}
- if(rm){sp.classList.add('rm');T(gone,600);return}
-
- 
- var q=1;try{q=matchMedia('(min-width:1100px)').matches?.65:1}catch(e){}
- if(q<1)sp.classList.add('dkq');
- if(q<1)[].forEach.call(sp.querySelectorAll('[style*="animation-delay"]'),function(e){e.style.animationDelay=(parseFloat(e.style.animationDelay)*.65).toFixed(2)+'s'});
- T(function(){document.getElementById('lspS1').classList.add('out')},1500*q);
- T(function(){var a=document.getElementById('lspS1'),b=document.getElementById('lspS2');if(a)a.style.display='none';if(b)b.classList.add('on')},1850*q);
- 
- T(function(){sp.classList.add('out')},q<1?3100:3700);
- T(function(){sp.remove()},q<1?3400:4000);
+ var ss=window.__hmSsn&&document.getElementById('skSplash');
+ if(ss){ss.classList.remove('sks-wait');sp.remove();T(function(){ss.classList.add('out');T(function(){if(ss.parentNode)ss.remove()},460)},rm?500:1000);return}
+ if(rm){sp.classList.add('rm');T(gone,500);return}
+ T(function(){sp.classList.add('out')},1000);T(function(){sp.remove()},1300);
  },0);
  T(function(){if(sp.parentNode)sp.remove()},6000);
 })();
