@@ -10689,7 +10689,7 @@ body.dark-mode .akn-op,body.dark-mode .akn-own{background:#11161e;border-color:#
 .bd-na.bd-ak b{font-family:Inter,sans-serif;font-size:8.5px;letter-spacing:.15em;color:#a8781e;margin-bottom:2px}
 /* in the PDF notes page */
 .nz-ak{display:flex;gap:14px;align-items:flex-start}.nz-ak .akn-av{width:46px;height:46px}.nz-ak .akn-av svg{width:22px;height:22px}
-.nz-ak p{font-family:"DM Serif Display",Georgia,serif!important;font-weight:400!important;color:#14286b!important;font-size:17px!important;line-height:1.4!important}
+.nz-ak p{} /* v805 Alexandra's note in the PDF uses the page's normal font */
 
 /* v616 note header: face, title, and one AI-style button */
 .akn{position:relative}
@@ -11109,6 +11109,10 @@ body.dark-mode .ld-yr{color:#eef1f7}body.dark-mode .ld-yr button{background:#1d2
 .mrp-ph{display:grid;justify-items:center;gap:4px;width:100%;border:2px dashed #c9d2ea;border-radius:16px;background:#f7f9ff;padding:22px 12px;cursor:pointer;color:#203c8e;font-family:Inter,system-ui,sans-serif}
 .mrp-ph span{font-size:26px}.mrp-ph b{font-size:14px;font-weight:900}.mrp-ph small{font-size:12px;color:#8a93a8;font-weight:700}.mrp-ph:disabled{opacity:.6}
 body.dark-mode .mrp-ph{background:#151a22;border-color:#2a313c;color:#9db7ff}
+/* v805 both accounts' notes */
+.mr-both{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:linear-gradient(135deg,#eef2ff,#f6efff);border-radius:14px;padding:10px 12px;margin:6px 0}
+.mr-both span{font:700 12.5px Inter,system-ui,sans-serif;color:#4b5263}.mr-both button{border:0;border-radius:99px;padding:8px 14px;font:800 12.5px Inter,system-ui,sans-serif;color:#fff;background:linear-gradient(90deg,#3d6bff,#a66cff);cursor:pointer}
+body.dark-mode .mr-both{background:#1d2433}body.dark-mode .mr-both span{color:#d7dce6}
 /* v772 the closed button in the owner's pick "Logo orbit": the platform logos stacked */
 .nf-stk{display:flex;align-items:center}.nf-stk .nf-pl{width:24px;height:24px;box-shadow:0 0 0 2px #fff}.nf-stk .nf-pl+.nf-pl{margin-left:-8px}
 .nf-pl{width:18px;height:18px;border-radius:50%;object-fit:contain;background:#fff;flex:none}.nf-pl.all{display:inline-block;background:linear-gradient(135deg,#2c4fb8,#a66cff)}
@@ -21283,7 +21287,8 @@ function mpThanks(m,pg){
  const cols=ppl.length+1>9?4:ppl.length+1===4?4:3;
  
  const pfl=(typeof PFP!=='undefined'&&PFP.people)||[],pfOf=p=>pfl.find(x=>x.email&&p.email&&String(x.email).toLowerCase()===String(p.email).toLowerCase())||pfl.find(x=>String(x.name||'').toLowerCase().replace(/\s+/g,'')===String(p.name||'').toLowerCase().replace(/\s+/g,''));
- const person=p=>{const t=roleTier(p.role),q=pfOf(p),ph=q&&q.avatar&&/^data:image|^https?:/.test(q.avatar)?q.avatar:'',av=+p.avatar?personAv(p.avatar,p.name):ph?`<img src="${esc(ph)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:personAv(p.avatar,(q&&q.name)||p.name);return `<div class="cz-p"><div class="cz-av ${MP_MEDAL[t]?'md':''}">${mpMedal(t)}<span class="cz-e">${av}</span></div><b>${esc((q&&q.name)||p.name)}</b>${roleBadge(p.role)}</div>`};
+ const person=p=>{const t=roleTier(p.role),q=pfOf(p),ph=q&&q.avatar&&/^data:image|^https?:/.test(q.avatar)?q.avatar:'',av=+p.avatar?personAv(p.avatar,p.name):ph?`<img src="${esc(ph)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:personAv(p.avatar,(q&&q.name)||p.name);const avS=/<svg/.test(av)?av.replace(/<svg([^>]*)>/,m=>m+((AV_DEFS.match(/<defs>[\s\S]*<\/defs>/)||[''])[0])):av; 
+  return `<div class="cz-p"><div class="cz-av ${MP_MEDAL[t]?'md':''}">${mpMedal(t)}<span class="cz-e">${avS}</span></div><b>${esc((q&&q.name)||p.name)}</b>${roleBadge(p.role)}</div>`};
  return `<div class="mp-pg mp-cv2 cz">
   <div class="cv2-top cz-top">${mpFireworks()}<div class="mp-top">${mpLogo()?`<img src="${mpLogo()}" alt="HEMERA">`:'<b>HEMERA</b>'}${mpTag(m)}</div>
    <div class="cv2-kick" style="margin-top:36px">A NOTE OF THANKS</div><h1 class="cz-h">Thank you</h1><div class="cv2-sub">to the Google Ads team · ${esc(m.label)}</div></div>
@@ -21434,7 +21439,7 @@ function drawMonthlyReport(){
    ${running?`<p class="mr3-st">Day ${live} of ${days.length} · month in progress</p>`:`<p class="mr3-st">The month is complete · ${days.length} days.</p>`}</div>
    <div class="mr3-in"><small>INSIDE THE REPORT</small>${['Results vs the plan','Week by week','Every campaign type','Last year, same days','Your notes for the team'].map((t,i)=>`<span><u>${String(i+1).padStart(2,'0')}</u>${t}</span>`).join('')}</div></div>
   ${mrOwner()?`<div class="mr-scope" role="group" aria-label="Which accounts">${[['usa','USA'],['ar','AR'],['both','USA + AR in one email']].map(([k,l])=>`<button type="button" class="${(MR.scope||CURRENT_ACCOUNT)===k?'on':''}" onclick="mrScopeSet('${k}')" ${MR.busy?'disabled':''}>${l}</button>`).join('')}</div>`:''}
-  ${ACCESS_PROFILE&&ACCESS_PROFILE.isAdmin?`<div class="mr-nlab">Notes for the ${CURRENT_ACCOUNT==='ar'?'AR':'USA'} report</div><div class="mr-notes akn" id="akn-month">${aknHtml('month')}</div>`:''}
+  ${ACCESS_PROFILE&&ACCESS_PROFILE.isAdmin?(mrOwner()&&(MR.scope||CURRENT_ACCOUNT)==='both'?`<div class="mr-both"><span>Alexandra writes for each account on its own.</span><button type="button" onclick="aknRun('month');aknRun('month-x')">Ask her for both</button></div><div class="mr-nlab">Notes for the ${CURRENT_ACCOUNT==='ar'?'AR':'USA'} report</div><div class="mr-notes akn" id="akn-month">${aknHtml('month')}</div><div class="mr-nlab">Notes for the ${aknOther()==='ar'?'AR':'USA'} report</div><div class="mr-notes akn" id="akn-month-x">${aknHtml('month-x')}</div>`:`<div class="mr-nlab">Notes for the ${CURRENT_ACCOUNT==='ar'?'AR':'USA'} report</div><div class="mr-notes akn" id="akn-month">${aknHtml('month')}</div>`):''}
   ${MR.busy?`<div class="mrp-busy"><span class="lab-spin dark"></span>${esc(MR.busy)}</div>`:''}
   ${MR.msg?`<div class="mrp-msg">${MR.msg}</div>`:''}
   ${MR.pages||(mrOwner()&&(MR.scope||CURRENT_ACCOUNT)==='both')?`${mrOwner()?mrPagesHtml():`<div class="mrp-thumbs">${(MR.pages||[]).map((s,i)=>`<img src="${s}" alt="Page ${i+1}">`).join('')}</div>`}
@@ -23956,11 +23961,13 @@ async function akActInviteCheck(id,em){try{const r=await serverCall('adminOvervi
  if(hit)akActPut(id,`<div class="ak-act2 no" id="${id}"><b>${akEsc(em)}</b> is already in HEMERA (${akEsc(hit.status||'')}). No invite sent.</div>`)}catch(e){}}
 
 
-const AKNT={budget:{},month:{},chg:{}};
+const AKNT={budget:{},month:{},'month-x':{},chg:{}};
+
+function aknOther(){return CURRENT_ACCOUNT==='usa'?'ar':'usa'}
 function aknFace(){const d=akBav().data;return `<span class="akn-av">${d&&/^data:image\//.test(d)?`<img src="${d}" alt="">`:akI('spk')}</span>`}
 function aknChg(){const l=CHG.list||[],mine=l.filter(x=>(x.acc||'usa')===CURRENT_ACCOUNT).sort((a,b)=>a.date<b.date?1:-1);return mine.find(x=>x.id===CHG.sel)||mine[0]||null}
-function aknGet(k){if(k==='chg'){const c=aknChg()||{};return {t:c.note||'',by:c.noteBy||'me'}}return k==='month'?{t:MR.notes||'',by:MR.notesBy||'me'}:{t:budNote(),by:budNoteBy()}}
-function aknPut(k,t,by){if(k==='chg'){const c=aknChg();if(c){c.note=t;c.noteBy=by;clearTimeout(AKNT.chgT);AKNT.chgT=setTimeout(chgSave,900)}return}if(k==='month'){MR.notes=t;MR.notesBy=by}else budNoteSet(t,by)}
+function aknGet(k){if(k==='month-x'){const n=(MR.notesAcc||{})[aknOther()]||{};return {t:n.t||'',by:n.by||'me'}}if(k==='chg'){const c=aknChg()||{};return {t:c.note||'',by:c.noteBy||'me'}}return k==='month'?{t:MR.notes||'',by:MR.notesBy||'me'}:{t:budNote(),by:budNoteBy()}}
+function aknPut(k,t,by){if(k==='month-x'){MR.notesAcc=MR.notesAcc||{};MR.notesAcc[aknOther()]={t,by};if(MR.built)MR.built[aknOther()]=null;return}if(k==='chg'){const c=aknChg();if(c){c.note=t;c.noteBy=by;clearTimeout(AKNT.chgT);AKNT.chgT=setTimeout(chgSave,900)}return}if(k==='month'){MR.notes=t;MR.notesBy=by}else budNoteSet(t,by)}
 function aknHtml(k){const S=AKNT[k],cur=aknGet(k),opts=S.opts||[],mine=cur.by!=='ak';
  const spk='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z"/></svg>';
  const go=S.busy?`<button type="button" class="akn-go busy" disabled>${spk}<span>Writing…</span></button>`:opts.length?`<button type="button" class="akn-go" onclick="aknRun('${k}',1)">${spk}<span>3 more</span></button>`:`<button type="button" class="akn-go" onclick="aknRun('${k}')">${spk}<span>Ask her</span></button>`;
@@ -23968,12 +23975,12 @@ function aknHtml(k){const S=AKNT[k],cur=aknGet(k),opts=S.opts||[],mine=cur.by!==
  const open=S.busy||S.think||(S.seen||[]).length||opts.length||S.err;
  return `<div class="akn-hd"><span class="akn-orb">${aknFace()}</span><b class="akn-ot"><small>ALEXANDRA AI</small></b>${k==='chg'?chgReadLine():''}${go}</div>
   ${open&&!S.busy?`<button type="button" class="akn-x" aria-label="Close Alexandra's suggestions" title="Close" onclick="aknClose('${k}')">✕</button>`:''}
-  ${S.busy?`<div class="akn-th busy"><i></i><b>Reading the numbers…</b><br>${k==='chg'?'Before and after the change, day by day.':k==='month'?'Results, the plan, every campaign type and last year.':'The budget, the weeks, the campaign types and last month.'}</div>`:''}
+  ${S.busy?`<div class="akn-th busy"><i></i><b>Reading the numbers…</b><br>${k==='chg'?'Before and after the change, day by day.':/^month/.test(k)?'Results, the plan, every campaign type and last year.':'The budget, the weeks, the campaign types and last month.'}</div>`:''}
   ${!S.busy&&S.think?`<div class="akn-th"><i></i><b>${k==='chg'?'What I see':'What I looked at'}</b><br>${esc(S.think)}</div>`:''}
   ${!S.busy&&(S.seen||[]).length?`<div class="akn-ch">${S.seen.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
   ${S.err?`<div class="akn-err">⚠️ ${esc(S.err)}</div>`:''}
   ${list.map((o,i)=>`<button type="button" class="akn-op${!mine&&cur.t===o.text?' on':''}" onclick="aknPick('${k}',${opts.length?i:-1})"><i></i><span><em>${esc(o.tag||'')}</em>${esc(o.text)}</span></button>`).join('')}
-  <textarea class="akn-own${mine&&cur.t?' on':''}" rows="2" maxlength="${k==='month'?600:k==='chg'?300:160}" placeholder="${list.length?'None of these? Write your own…':k==='chg'?'Or write your own note about this change':k==='month'?'Or write your own, e.g. Gaza Emergency appeal launched on the 9th':'Or write your own, e.g. We raised PMax for the season.'}" oninput="aknOwn('${k}',this)">${mine?esc(cur.t):''}</textarea>`}
+  <textarea class="akn-own${mine&&cur.t?' on':''}" rows="2" maxlength="${/^month/.test(k)?600:k==='chg'?300:160}" placeholder="${list.length?'None of these? Write your own…':k==='chg'?'Or write your own note about this change':/^month/.test(k)?'Or write your own, e.g. Gaza Emergency appeal launched on the 9th':'Or write your own, e.g. We raised PMax for the season.'}" oninput="aknOwn('${k}',this)">${mine?esc(cur.t):''}</textarea>`}
 function aknClose(k){AKNT[k]={};aknDraw(k)}
 function aknDraw(k){const el=document.getElementById('akn-'+k);if(el)el.innerHTML=aknHtml(k)}
 function aknPick(k,i){const S=AKNT[k],o=i<0?null:(S.opts||[])[i];const cur=aknGet(k);
@@ -23981,6 +23988,7 @@ function aknPick(k,i){const S=AKNT[k],o=i<0?null:(S.opts||[])[i];const cur=aknGe
  try{akSfx&&akSfx('send')}catch(e){}aknDraw(k)}
 function aknOwn(k,ta){aknPut(k,ta.value,'me');ta.classList.toggle('on',!!ta.value);document.querySelectorAll('#akn-'+k+' .akn-op.on').forEach(b=>b.classList.remove('on'))}
 function aknFacts(k){
+ if(k==='month-x'){const o=aknOther(),c=getAccountCache(o);if(!c||!c.data){try{prefetchOtherAccount()}catch(e){}return ''}const sv=[DASH_DATA,CURRENT_ACCOUNT];try{DASH_DATA=c.data;CURRENT_ACCOUNT=o;return aknFacts('month')}finally{DASH_DATA=sv[0];CURRENT_ACCOUNT=sv[1]}}
  if(k==='chg')return chgFacts();
  if(k==='month'){const m=mpData();if(!m)return '';const r=(a,b)=>b?Math.round(a/b*100)+'%':'—';
   return [`Account: ${accountMeta(DASH_DATA||{}).label||CURRENT_ACCOUNT}`,`Month: ${m.label||m.month}, day ${m.live.length} of ${m.days.length}${m.live.length<m.days.length?' (month still running, plan figures are for the full month)':' (complete)'}`,
@@ -24001,10 +24009,10 @@ function aknFacts(k){
   d.engine&&d.engine.rec?'Model note: '+noEmoji(d.engine.rec):''].filter(Boolean).join('\n')}
 async function aknRun(k,more){const S=AKNT[k];if(S.busy)return;
  S.err='';S.busy=1;aknDraw(k);
- try{if(k==='month'){await ensureMonthExtras();mvSettle()}
-  const facts=aknFacts(k);if(!facts)throw new Error('There are no numbers to read yet.');
+ try{if(/^month/.test(k)){await ensureMonthExtras();mvSettle()}
+  const facts=aknFacts(k);if(!facts)throw new Error(k==='month-x'?'Open the '+(aknOther()==='ar'?'AR':'USA')+' account once so Alexandra can read its numbers.':'There are no numbers to read yet.');
   if(!akBav().data){akPost('hello').then(j=>akBavSync(j&&j.botAvV)).then(()=>aknDraw(k)).catch(()=>{})}
-  const r=await fetch(AK_SRV.replace(/\/ak\/ask$/,'/ak/note'),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:getAccessToken(),name:akMe().name,kind:k==='chg'?'change':k,facts,more:more?(S.opts||[]).map(o=>o.text).join(' | '):''})});
+  const r=await fetch(AK_SRV.replace(/\/ak\/ask$/,'/ak/note'),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:getAccessToken(),name:akMe().name,kind:k==='chg'?'change':k==='month-x'?'month':k,facts,more:more?(S.opts||[]).map(o=>o.text).join(' | '):''})});
   const j=await r.json().catch(()=>({}));if(!j.ok)throw new Error(j.error||'Alexandra could not write the note.');
   S.think=j.think;S.seen=j.seen;S.opts=j.options;try{akSfx&&akSfx('recv')}catch(e){}
  }catch(e){S.err=e&&e.message||'Alexandra could not write the note.'}

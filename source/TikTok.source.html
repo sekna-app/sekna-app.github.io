@@ -10522,7 +10522,7 @@ body.dark-mode .akn-op,body.dark-mode .akn-own{background:#11161e;border-color:#
 .bd-na.bd-ak b{font-family:Inter,sans-serif;font-size:8.5px;letter-spacing:.15em;color:#a8781e;margin-bottom:2px}
 /* in the PDF notes page */
 .nz-ak{display:flex;gap:14px;align-items:flex-start}.nz-ak .akn-av{width:46px;height:46px}.nz-ak .akn-av svg{width:22px;height:22px}
-.nz-ak p{font-family:"DM Serif Display",Georgia,serif!important;font-weight:400!important;color:#14286b!important;font-size:17px!important;line-height:1.4!important}
+.nz-ak p{} /* v805 Alexandra's note in the PDF uses the page's normal font */
 
 /* v616 note header: face, title, and one AI-style button */
 .akn{position:relative}
@@ -21428,7 +21428,8 @@ function mpThanks(m,pg){
  const cols=ppl.length+1>9?4:ppl.length+1===4?4:3;
  // v803 the photo and name from the person's HEMERA profile when the Team list has none (Mohamed Adam had no picture)
  const pfl=(typeof PFP!=='undefined'&&PFP.people)||[],pfOf=p=>pfl.find(x=>x.email&&p.email&&String(x.email).toLowerCase()===String(p.email).toLowerCase())||pfl.find(x=>String(x.name||'').toLowerCase().replace(/\s+/g,'')===String(p.name||'').toLowerCase().replace(/\s+/g,''));
- const person=p=>{const t=roleTier(p.role),q=pfOf(p),ph=q&&q.avatar&&/^data:image|^https?:/.test(q.avatar)?q.avatar:'',av=+p.avatar?personAv(p.avatar,p.name):ph?`<img src="${esc(ph)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:personAv(p.avatar,(q&&q.name)||p.name);return `<div class="cz-p"><div class="cz-av ${MP_MEDAL[t]?'md':''}">${mpMedal(t)}<span class="cz-e">${av}</span></div><b>${esc((q&&q.name)||p.name)}</b>${roleBadge(p.role)}</div>`};
+ const person=p=>{const t=roleTier(p.role),q=pfOf(p),ph=q&&q.avatar&&/^data:image|^https?:/.test(q.avatar)?q.avatar:'',av=+p.avatar?personAv(p.avatar,p.name):ph?`<img src="${esc(ph)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:personAv(p.avatar,(q&&q.name)||p.name);const avS=/<svg/.test(av)?av.replace(/<svg([^>]*)>/,m=>m+((AV_DEFS.match(/<defs>[\s\S]*<\/defs>/)||[''])[0])):av; // v805 the emblem carries its own colours, so the PDF picture draws it (Mohamed Adam's came out empty)
+  return `<div class="cz-p"><div class="cz-av ${MP_MEDAL[t]?'md':''}">${mpMedal(t)}<span class="cz-e">${avS}</span></div><b>${esc((q&&q.name)||p.name)}</b>${roleBadge(p.role)}</div>`};
  return `<div class="mp-pg mp-cv2 cz">
   <div class="cv2-top cz-top">${mpFireworks()}<div class="mp-top">${mpLogo()?`<img src="${mpLogo()}" alt="HEMERA">`:'<b>HEMERA</b>'}${mpTag(m)}</div>
    <div class="cv2-kick" style="margin-top:36px">A NOTE OF THANKS</div><h1 class="cz-h">Thank you</h1><div class="cv2-sub">to the Google Ads team · ${esc(m.label)}</div></div>
