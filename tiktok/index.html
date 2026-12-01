@@ -21545,7 +21545,9 @@ function mpThanks(m,pg){
  const ppl=(MR.people||[]).slice().sort((a,b)=>roleTier(b.role)-roleTier(a.role)||String(a.name).localeCompare(String(b.name)));
  const next=monthName(isoAdd(m.days[m.days.length-1].date,1).slice(0,7),true).split(' ')[0]+' '+isoAdd(m.days[m.days.length-1].date,1).slice(0,4);
  const cols=ppl.length>9?4:3;
- const person=p=>{const t=roleTier(p.role);return `<div class="cz-p"><div class="cz-av ${MP_MEDAL[t]?'md':''}">${mpMedal(t)}<span class="cz-e">${personAv(p.avatar,p.name)}</span></div><b>${esc(p.name)}</b>${roleBadge(p.role)}</div>`};
+ 
+ const pfl=(typeof PFP!=='undefined'&&PFP.people)||[],pfOf=p=>pfl.find(x=>x.email&&p.email&&String(x.email).toLowerCase()===String(p.email).toLowerCase())||pfl.find(x=>String(x.name||'').toLowerCase().replace(/\s+/g,'')===String(p.name||'').toLowerCase().replace(/\s+/g,''));
+ const person=p=>{const t=roleTier(p.role),q=pfOf(p),ph=q&&q.avatar&&/^data:image|^https?:/.test(q.avatar)?q.avatar:'',av=+p.avatar?personAv(p.avatar,p.name):ph?`<img src="${esc(ph)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:personAv(p.avatar,(q&&q.name)||p.name);return `<div class="cz-p"><div class="cz-av ${MP_MEDAL[t]?'md':''}">${mpMedal(t)}<span class="cz-e">${av}</span></div><b>${esc((q&&q.name)||p.name)}</b>${roleBadge(p.role)}</div>`};
  return `<div class="mp-pg mp-cv2 cz">
   <div class="cv2-top cz-top">${mpFireworks()}<div class="mp-top">${mpLogo()?`<img src="${mpLogo()}" alt="HEMERA">`:'<b>HEMERA</b>'}${mpTag(m)}</div>
    <div class="cv2-kick" style="margin-top:36px">A NOTE OF THANKS</div><h1 class="cz-h">Thank you</h1><div class="cv2-sub">to the Google Ads team · ${esc(m.label)}</div></div>
@@ -21592,6 +21594,7 @@ async function mrBuild(){
    const m=mpData();if(!m)throw new Error('The media plan has no days yet.');
    
    m.hist=await serverCall('getPlanHistory',getAccessToken(),CURRENT_ACCOUNT).then(r=>Array.isArray(r)?r:[]).catch(()=>[]);
+   try{if(!PFP.people)await akWithin(pfPeopleLoad(),4000)}catch(e){}
    const steps=[['Building the cover…',()=>mpCapture(mpCover(m))],
      ['Adding the Results page…',()=>mpCapture(mpResultsPage(m))],
      ['Adding the weeks…',()=>mpCapture(mpWeeksPage(m))],
