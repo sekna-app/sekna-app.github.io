@@ -10930,8 +10930,9 @@ body.dark-mode .mr-scope button:not(.on){background:#151a22;border-color:#2a313c
 .ld-btns .ld-yes:disabled{opacity:.5;cursor:default}
 body.dark-mode .ld-yr{color:#eef1f7}body.dark-mode .ld-yr button{background:#1d2433;border-color:#2a313c}
 /* v804 Alexandra in the certificate (the owner's pick A · In the team row) with the AI look */
-.cz-aiv{padding:4px;border-radius:50%;background:linear-gradient(135deg,#3d6bff,#a66cff 40%,#ff7ac6 70%,#33d1c6)!important;box-shadow:0 0 0 3px rgba(166,108,255,.25),0 10px 24px rgba(102,80,255,.35)!important}
-.cz-aiv .cz-e{display:block;border-radius:50%;overflow:hidden;background:#0f1d4a;box-shadow:0 0 0 3px #fffdf8}
+.cz-aiv{background:none!important;box-shadow:none!important} /* v806 the owner's pick A · same size as the team: a thin AI ring in place of the gold one */
+.cz-aiv .cz-e{padding:3px;box-sizing:border-box;border-radius:50%;background:linear-gradient(135deg,#3d6bff,#a66cff 40%,#ff7ac6 70%,#33d1c6)}
+.cz-aiv .cz-e img{display:block;box-shadow:0 0 0 2px #fffdf8}
 .cz-aib{display:inline-block;border-radius:99px;padding:4px 12px;font-size:13px;font-weight:900;color:#fff;background:linear-gradient(90deg,#3d6bff,#a66cff 60%,#ff7ac6);box-shadow:0 4px 12px rgba(102,80,255,.3)}
 /* v804 Google Ads on the cover (the owner's pick C · Big watermark) */
 .cv2-top{position:relative;overflow:hidden}.cv2-gawm{position:absolute;right:-60px;top:-50px;width:360px;height:auto;opacity:.13;pointer-events:none}
@@ -10946,6 +10947,14 @@ body.dark-mode .mrp-ph{background:#151a22;border-color:#2a313c;color:#9db7ff}
 .mr-both{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:linear-gradient(135deg,#eef2ff,#f6efff);border-radius:14px;padding:10px 12px;margin:6px 0}
 .mr-both span{font:700 12.5px Inter,system-ui,sans-serif;color:#4b5263}.mr-both button{border:0;border-radius:99px;padding:8px 14px;font:800 12.5px Inter,system-ui,sans-serif;color:#fff;background:linear-gradient(90deg,#3d6bff,#a66cff);cursor:pointer}
 body.dark-mode .mr-both{background:#1d2433}body.dark-mode .mr-both span{color:#d7dce6}
+/* v806 an account not built yet (the owner's pick A · Faded pages): three faint pages with one Build button on top */
+.mrp-ghost{position:relative;border-radius:16px;background:#f4f6fb;padding:14px;overflow:hidden}
+.mrp-gp{display:flex;gap:10px;opacity:.55}.mrp-gp i{flex:1;height:150px;border-radius:10px;background:#fff;box-shadow:0 2px 8px rgba(20,40,110,.06);position:relative;overflow:hidden}
+.mrp-gp i:before{content:"";position:absolute;inset:0 0 auto;height:30%;background:linear-gradient(135deg,#c9d4f5,#dfe6fb)}
+.mrp-gp i:after{content:"";position:absolute;left:10%;right:10%;top:42%;height:42%;background:repeating-linear-gradient(#e8ecf5 0 5px,transparent 5px 11px)}
+.mrp-ghost button{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:12px 20px;font:800 14px Inter,system-ui,sans-serif;color:#fff;background:linear-gradient(135deg,#2c4fb8,#14245e);box-shadow:0 8px 20px rgba(20,40,110,.25);cursor:pointer;white-space:nowrap}
+.mrp-ghost button svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}.mrp-ghost button:disabled{opacity:.6}
+body.dark-mode .mrp-ghost{background:#151a22}body.dark-mode .mrp-gp i{background:#1d2433}
 /* v772 the closed button in the owner's pick "Logo orbit": the platform logos stacked */
 .nf-stk{display:flex;align-items:center}.nf-stk .nf-pl{width:24px;height:24px;box-shadow:0 0 0 2px #fff}.nf-stk .nf-pl+.nf-pl{margin-left:-8px}
 .nf-pl{width:18px;height:18px;border-radius:50%;object-fit:contain;background:#fff;flex:none}.nf-pl.all{display:inline-block;background:linear-gradient(135deg,#2c4fb8,#a66cff)}
@@ -21245,7 +21254,7 @@ function mrPagesHtml(){const B=MR.built||{},sc=mrOwner()?(MR.scope||CURRENT_ACCO
  return list.map(a=>{const pg=a===CURRENT_ACCOUNT?MR.pages:(B[a]&&B[a].pages),nm=a==='ar'?'AR':'USA';
   const head=list.length>1?`<div class="mrp-acc">${nm}</div>`:'';
   return head+(pg&&pg.length?`<div class="mrp-thumbs">${pg.map((s,i)=>`<img src="${s}" alt="${nm} page ${i+1}">`).join('')}</div>`
-   :`<button type="button" class="mrp-ph" onclick="mrBuildAcc('${a}')" ${MR.busy?'disabled':''}><span>📄</span><b>Build the ${nm} report</b><small>Its pages show here</small></button>`)}).join('')}
+   :`<div class="mrp-ghost"><div class="mrp-gp"><i></i><i></i><i></i></div><button type="button" onclick="mrBuildAcc('${a}')" ${MR.busy?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Build the ${nm} report</button></div>`)}).join('')}
 function renderMonthlyReport(){
  const body=document.getElementById('mrBody');if(!body)return;
  const sec=document.getElementById('mrSection');
