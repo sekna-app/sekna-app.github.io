@@ -8304,7 +8304,7 @@ body.dark-mode .phn{background:#151a22}body.dark-mode .phn-st b{color:#eef1f7}bo
 .emp-wrap{position:relative;width:100%;overflow:hidden;display:flex;justify-content:center}
 .emp-st{position:relative;flex:none;transform-origin:top center;overflow:hidden;border-radius:12px;background:linear-gradient(160deg,#0b0d13 0%,#121c38 55%,#283e78 100%);touch-action:none}
 .emp-lg{position:absolute;left:24px;top:20px;width:140px;height:32px;z-index:2;pointer-events:none}
-.emp-sc{position:absolute;height:auto;cursor:grab;user-select:none;-webkit-user-drag:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 28%),linear-gradient(180deg,transparent,#000 22%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 28%),linear-gradient(180deg,transparent,#000 22%);mask-composite:intersect;outline:2px dashed rgba(255,255,255,.55);outline-offset:3px}
+.emp-sc{position:absolute;height:auto;cursor:grab;user-select:none;-webkit-user-drag:none;max-width:none}
 body.dark-mode .emp-open{background:#151a22;border-color:#2a313c;color:#9db7ff}
 .sks.sks-wait,.sks.sks-wait *{animation-play-state:paused!important}
 #launchSp .lsp-mk{animation-duration:.4s!important}#launchSp .lsp-ln{animation-delay:.35s!important}#launchSp .lsp-tg{animation-delay:.45s!important} /* v818 a one-second HEMERA */
@@ -12233,8 +12233,8 @@ function openSettings(){
 }
 
 
-const EMP_DEF={d:{h:200,x:365,y:40,w:235},p:{h:200,x:161,y:71,w:189}},EMP_W={d:600,p:350};
-function empGet(){try{const g=JSON.parse(localStorage.getItem('hm_emp')||'null');if(g&&g.d&&g.p&&['h','x','y','w'].every(k=>isFinite(g.d[k])&&isFinite(g.p[k])))return g}catch(e){}return JSON.parse(JSON.stringify(EMP_DEF))}
+const EMP_DEF={d:{h:230,x:0,y:-27,w:600},p:{h:230,x:-187,y:0,w:537}}  ,EMP_W={d:600,p:350};
+function empGet(){try{const g=JSON.parse(localStorage.getItem('hm_emp2')||'null');if(g&&g.d&&g.p&&['h','x','y','w'].every(k=>isFinite(g.d[k])&&isFinite(g.p[k])))return g}catch(e){}return JSON.parse(JSON.stringify(EMP_DEF))}
 function empText(g){const r=v=>Math.round(v),t=k=>`h ${r(g[k].h)}, x ${r(g[k].x)}, y ${r(g[k].y)}, size ${r(g[k].w)}`;return `Code email picture · computer: ${t('d')} · phone: ${t('p')}`}
 function empBtn(){const c=document.getElementById('tpCard');if(!c)return;let b=document.getElementById('empBtn');
  if(!b){b=document.createElement('button');b.type='button';b.id='empBtn';b.className='emp-open';b.textContent='Code email picture';b.onclick=empOpen;c.after(b)}b.hidden=!mrOwner()}
@@ -12243,8 +12243,8 @@ function empOpen(){document.getElementById('empBox')?.remove();const g=empGet();
  o.innerHTML=`<div class="gw-card"><div class="gw-hd"><b>Code email picture</b><button type="button" class="gw-x" aria-label="Close">✕</button></div>
   <div class="emp-tabs" role="tablist"><button type="button" data-d="p">Phone</button><button type="button" data-d="d">Computer</button></div>
   <p class="gw-tip">Drag the picture. The HEMERA logo shows where it sits in the email.</p>
-  <div class="emp-wrap"><div class="emp-st" id="empSt"><img class="emp-lg" src="icons/mail-logo.png?v=5" alt=""><img class="emp-sc" id="empSc" src="icons/email/code-beams-scene.jpg?v=1" alt="" draggable="false"></div></div>
-  <label class="gw-sl"><span>Size</span><input type="range" min="80" max="700" step="1" id="empW"><em id="empWv"></em></label>
+  <div class="emp-wrap"><div class="emp-st" id="empSt"><img class="emp-lg" src="icons/mail-logo.png?v=5" alt=""><img class="emp-sc" id="empSc" src="icons/email/code-beams-full.jpg?v=1" alt="" draggable="false"></div></div>
+  <label class="gw-sl"><span>Size</span><input type="range" min="80" max="1400" step="1" id="empW"><em id="empWv"></em></label>
   <label class="gw-sl"><span>Height</span><input type="range" min="120" max="320" step="2" id="empH"><em id="empHv"></em></label>
   <div class="gw-num" id="empNum"></div>
   <div class="gw-btns"><button type="button" class="gw-rs">Reset</button><button type="button" class="gw-sv">Save</button></div><div class="gw-done" id="empDone" hidden></div></div>`;
@@ -12255,13 +12255,13 @@ function empOpen(){document.getElementById('empBox')?.remove();const g=empGet();
   sc.style.left=v.x+'px';sc.style.top=v.y+'px';sc.style.width=v.w+'px';W.value=v.w;H.value=v.h;o.querySelector('#empWv').textContent=Math.round(v.w);o.querySelector('#empHv').textContent=Math.round(v.h);
   o.querySelectorAll('.emp-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.d===dev));o.querySelector('#empNum').textContent=empText(g)};
  o.querySelectorAll('.emp-tabs button').forEach(b=>b.onclick=()=>{dev=b.dataset.d;apply()});
- W.oninput=()=>{const v=g[dev],cx=v.x+v.w/2,cy=v.y+v.w*.679/2;v.w=+W.value;v.x=cx-v.w/2;v.y=cy-v.w*.679/2;apply()};H.oninput=()=>{g[dev].h=+H.value;apply()};
+ W.oninput=()=>{const v=g[dev],cx=v.x+v.w/2,cy=v.y+v.w*.4286/2;v.w=+W.value;v.x=cx-v.w/2;v.y=cy-v.w*.4286/2;apply()};H.oninput=()=>{g[dev].h=+H.value;apply()};
  let d=null;sc.addEventListener('pointerdown',e=>{e.preventDefault();sc.setPointerCapture(e.pointerId);d={x:e.clientX,y:e.clientY,ox:g[dev].x,oy:g[dev].y}});
  sc.addEventListener('pointermove',e=>{if(!d)return;const kk=k();g[dev].x=d.ox+(e.clientX-d.x)/kk;g[dev].y=d.oy+(e.clientY-d.y)/kk;apply()});
  const up=()=>{d=null};sc.addEventListener('pointerup',up);sc.addEventListener('pointercancel',up);
  o.querySelector('.gw-rs').onclick=()=>{g[dev]=JSON.parse(JSON.stringify(EMP_DEF[dev]));apply()};
  const close=()=>{o.remove();window.removeEventListener('resize',apply)};o.querySelector('.gw-x').onclick=close;o.addEventListener('click',e=>{if(e.target===o)close()});window.addEventListener('resize',apply);
- o.querySelector('.gw-sv').onclick=()=>{try{localStorage.setItem('hm_emp',JSON.stringify(g))}catch(e){}
+ o.querySelector('.gw-sv').onclick=()=>{try{localStorage.setItem('hm_emp2',JSON.stringify(g))}catch(e){}
   const dn=o.querySelector('#empDone');dn.hidden=false;dn.innerHTML=`<b>Saved on this device.</b> Send these numbers to have them written into the email for everyone:<code>${esc(empText(g))}</code><button type="button" class="gw-cp">Copy</button>`;
   dn.querySelector('.gw-cp').onclick=async ev=>{try{await navigator.clipboard.writeText(empText(g));ev.target.textContent='Copied ✓'}catch(_){ev.target.textContent='Select and copy the line'}}};
  apply()}
