@@ -422,6 +422,13 @@ exports.api = onRequest({
   if (req.method === 'OPTIONS') { res.status(204).send(''); return; }
 
   const route = String(req.path || '/').replace(/\/+$/, '') || '/';
+  // v830 the owner's email pictures (public, as any email picture is)
+  if (route.startsWith('/epic/') && req.method === 'GET') {
+    try { const b = await rest.epicFile(route.slice(6)); if (!b) { res.status(404).type('text/plain').send('Not found'); return; }
+      res.set('Cache-Control', 'public, max-age=31536000, immutable'); res.set('Content-Type', 'image/jpeg'); res.send(b); }
+    catch (e) { console.error('Email picture: ' + e.message); res.status(500).type('text/plain').send('Error'); }
+    return;
+  }
   if ((route.startsWith('/report/') || route.startsWith('/lib/')) && req.method === 'GET') {
     try {
       const lib = route.startsWith('/lib/'), f = await rest.reportFile(route.slice(lib ? 5 : 8), lib ? 'reportlib' : 'reports');

@@ -21,11 +21,32 @@ const userTopic = email => 'sekna-u-' + crypto.createHash('sha256').update(norm(
 
 /* ---------- the HEMERA email design (as in Code.gs) ---------- */
 
+/* v830 email pictures: each email kind can have its own top picture, one for a computer and one for a phone, placed by the
+   owner in the app (Settings › Email pictures) and stored on the server; a few ship with the site. The HEMERA logo is in them. */
+const EPIC_KEYS = ['code', 'access', 'verified', 'request', 'usage', 'report', 'tasks', 'backup'];
+const EPIC_SHIP = { code: 'code', access: 'access', verified: 'access', request: 'request', backup: 'backup' };
+const EPIC_API = 'https://europe-west2-human-appeal-media-plan.cloudfunctions.net/api/epic/';
+const EPIC_URL = /^https:\/\/(sekna-app\.web\.app\/icons\/email\/pic-[\w-]+\.jpg\?v=\d+|europe-west2-human-appeal-media-plan\.cloudfunctions\.net\/api\/epic\/[a-z]+-[dp]-\d+\.jpg)$/;
+let epicCache = { t: 0, v: null };
+function epicReset() { epicCache = { t: 0, v: null }; }
+async function epicItems() {
+  if (epicCache.v && Date.now() - epicCache.t < 60000) return epicCache.v;
+  const o = await fsGet('server/email-pics').catch(() => null);
+  epicCache = { t: Date.now(), v: (o && o.items) || {} };
+  return epicCache.v;
+}
+async function picBanner(key) {
+  if (EPIC_KEYS.indexOf(key) < 0) return null;
+  const it = (await epicItems())[key];
+  if (it && it.at) return { d: EPIC_API + key + '-d-' + it.at + '.jpg', p: EPIC_API + key + '-p-' + it.at + '.jpg' };
+  const s = EPIC_SHIP[key];
+  return s ? { d: 'https://sekna-app.web.app/icons/email/pic-' + s + '-d.jpg?v=1', p: 'https://sekna-app.web.app/icons/email/pic-' + s + '-p.jpg?v=1' } : null;
+}
 function emailHtml(title, bodyHtml, banner) {
   // v829 every HEMERA email shows the logo at one size (112x26). An email may bring its own top picture made for a computer and a
   // phone (the sign-in code email, placed by the owner in the app); the logo is part of those pictures. The rest keep the Google Ads banner.
   const LOGO = '<img src="https://sekna-app.web.app/icons/mail-logo.png?v=5" width="112" height="26" alt="HEMERA" style="display:block;border:0;width:112px;height:26px;color:#ffffff;font-size:18px;font-weight:800">';
-  const ok = v => /^icons\/email\/[\w-]+\.jpg$/.test(v || ''), U = v => 'https://sekna-app.web.app/' + v + '?v=1';
+  const ok = v => EPIC_URL.test(v || ''), U = v => v;
   const top = banner && ok(banner.d) && ok(banner.p)
     ? '<div class="hm-bd"><img src="' + U(banner.d) + '" width="600" alt="HEMERA" style="display:block;border:0;width:100%;max-width:600px;height:auto"></div>' +
       '<!--[if !mso]><!--><div class="hm-bp" style="display:none;max-height:0;overflow:hidden;mso-hide:all"><img src="' + U(banner.p) + '" width="350" alt="HEMERA" style="display:block;border:0;width:100%;height:auto"></div><!--<![endif]-->'
@@ -65,6 +86,7 @@ function mailer() {
 }
 /** One email: { to, subject, title, html, button, buttons, footer, replyTo, attachments:[{filename, content(Buffer), contentType}] } */
 async function sendMail(m) {
+  if (!m.rawHtml && m.pic && !m.banner) { try { m = Object.assign({}, m, { banner: await picBanner(m.pic) }); } catch (e) { console.error('Email picture: ' + e.message); } }
   await mailer().sendMail({ from: { name: SENDER.name, address: SENDER.email }, to: norm(m.to), replyTo: m.replyTo ? norm(m.replyTo) : undefined,
     subject: String(m.subject || 'HEMERA').slice(0, 200), html: m.rawHtml || render(m), text: 'Open this email in an app that shows HTML.',
     attachments: m.attachments || undefined });
@@ -195,5 +217,5 @@ async function capability() {
   return { mail: mailReady() ? 'Gmail' : 'Apps Script', push: push === 'ok' ? 'Firebase' : 'Apps Script (' + push + ')' };
 }
 
-module.exports = { GMAIL_PASSWORD, MAIL_ON_DEPLOY, send, sendMail, mailReady, render, emailHtml, button, esc, userTopic, subscribeTopics,
+module.exports = { EPIC_KEYS, EPIC_SHIP, picBanner, epicReset, epicItems, GMAIL_PASSWORD, MAIL_ON_DEPLOY, send, sendMail, mailReady, render, emailHtml, button, esc, userTopic, subscribeTopics,
   appsScript, identityToken, fcm, topicMessage, MEDIA_TOPIC, inboxFor };

@@ -421,7 +421,7 @@ const T = {
           (snaps ? '<ul style="margin:8px 0 0;padding-left:18px;font-size:13px;color:#4c5464">' + snaps + '</ul>' : '') +
           (d.msg ? '<div style="margin-top:8px;font-size:13px;color:#4c5464;background:#f8f9fc;border-radius:8px;padding:8px 10px">' + esc(d.msg) + '</div>' : '') + '</div>';
       }).join('');
-      return { to: email, replyTo: a.email, subject: '📋 Your HEMERA tasks — Week ' + week + ' (' + range + ')', title: 'Week ' + week + ' tasks · ' + esc(range),
+      return { to: email, replyTo: a.email, subject: '📋 Your HEMERA tasks — Week ' + week + ' (' + range + ')', pic: 'tasks', title: 'Week ' + week + ' tasks · ' + esc(range),
         html: '<p style="margin:0 0 14px;font-size:14px;color:#4c5464">Hi ' + esc(String(p.name).split(' ')[0]) + ', here are your tasks for this week.</p>' + list,
         button: { url: WEB_PAGE_URL + '/?tasks=mine', label: 'Open My Tasks' } };
     });

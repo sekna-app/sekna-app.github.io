@@ -31,6 +31,13 @@ async function reportFile(id, col) {
   for (let i = 0; i < m.n; i++) { const c = await fsGet(col + '/' + id + '_' + i); if (!c) return null; parts.push(Buffer.from(c.b, 'base64')); }
   return { bytes: Buffer.concat(parts), fileName: m.fileName || 'HEMERA-Report.pdf' };
 }
+/** GET /epic/<key>-<d|p|src>-<at>.jpg: an email picture the owner saved. */
+async function epicFile(name) {
+  const m = /^([a-z]+)-(d|p|src)-(\d+)\.jpg$/.exec(String(name || ''));
+  if (!m || notify.EPIC_KEYS.indexOf(m[1]) < 0) return null;
+  const doc = await fsGet('emailpic/' + m[1] + '-' + m[2]).catch(() => null);
+  return doc && doc.b ? Buffer.from(doc.b, 'base64') : null;
+}
 // The report library: every month's PDF sent to the team, kept for good (one per account and month;
 // sending a month again replaces its copy). Listed in Plan History.
 const LIB_DOC = 'server/report-lib';
@@ -298,6 +305,43 @@ const R = {
     return { ok: true, to: me.email, title: g[0], push: !!(p && (p.pushes || p.relayed)), email: mail };
   },
   /** Days before each season for the reminder (Admin → Tools → Season alerts). */
+  /** v830 Email pictures (owner): which emails have a top picture, and where the owner placed it. */
+  async adminEmailPics([token]) {
+    await assertOwner(token);
+    const items = await notify.epicItems().catch(() => ({}));
+    const out = {};
+    for (const k of notify.EPIC_KEYS) { const it = items[k]; out[k] = { saved: !!(it && it.at), at: (it && it.at) || 0, place: (it && it.place) || null, ship: notify.EPIC_SHIP[k] || '', src: it && it.src ? API_URL + '/epic/' + k + '-src-' + it.at + '.jpg' : '' }; }
+    return { items: out };
+  },
+  /** Save an email's pictures: the computer and phone pictures (JPEG, base64, made in the app with the logo in them) and the source picture. */
+  async adminEmailPicSave([token, key, d, p, src, place]) {
+    await assertOwner(token);
+    if (notify.EPIC_KEYS.indexOf(key) < 0) throw new Error('Unknown email.');
+    const ok = v => typeof v === 'string' && /^[A-Za-z0-9+/=]+$/.test(v) && v.length > 200 && v.length < 900000;
+    if (!ok(d) || !ok(p) || (src && !ok(src))) throw new Error('The picture is too big or not a picture. Try a smaller picture.');
+    const at = Date.now(), old = (await notify.epicItems().catch(() => ({})))[key];
+    await fsSet('emailpic/' + key + '-d', { b: d, at }); await fsSet('emailpic/' + key + '-p', { b: p, at });
+    if (src) await fsSet('emailpic/' + key + '-src', { b: src, at });
+    const keepSrc = !!src || !!(old && old.src);
+    await fsUpdate('server/email-pics', o => { const items = Object.assign({}, (o && o.items) || {}); items[key] = { at, src: keepSrc, place: place && typeof place === 'object' ? JSON.parse(JSON.stringify(place)) : null }; return { items }; });
+    notify.epicReset();
+    return { ok: true, at };
+  },
+  /** Back to the picture the site ships with (or none). */
+  async adminEmailPicReset([token, key]) {
+    await assertOwner(token);
+    await fsUpdate('server/email-pics', o => { const items = Object.assign({}, (o && o.items) || {}); delete items[key]; return { items }; });
+    notify.epicReset();
+    return { ok: true };
+  },
+  /** A test of one email's picture, to the owner's own inbox. */
+  async adminEmailPicTest([token, key]) {
+    const me = await assertOwner(token);
+    if (notify.EPIC_KEYS.indexOf(key) < 0) throw new Error('Unknown email.');
+    const mail = await testMail({ to: me.email, subject: '[Test] Email picture · ' + key, title: 'Hi ' + esc(nameFromEmail(me.email)) + ',', pic: key,
+      html: '<p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#3f475e">This is how the top picture of this email looks in your inbox. Open it on your phone and on a computer.</p>' });
+    return { ok: true, to: me.email, email: mail };
+  },
   async adminSeasonLeads([token]) {
     await assertAdmin(token);
     const prefs = (await fsGet('server/app-prefs').catch(() => null)) || {}, leads = seasonLeads(prefs), today = dayOf(Date.now());
@@ -557,7 +601,7 @@ const R = {
     const failed = [];
     for (const p of people) {
       try {
-        await notify.sendMail({ to: p.email, replyTo: 'seknaapp@gmail.com', subject: (meta.testOnly ? testTag : '') + title, title: 'Hi ' + esc(p.name) + ',', html: body,
+        await notify.sendMail({ to: p.email, replyTo: 'seknaapp@gmail.com', subject: (meta.testOnly ? testTag : '') + title, pic: 'report', title: 'Hi ' + esc(p.name) + ',', html: body,
           button: extra.length ? { url: WEB_PAGE_URL, label: 'Open HEMERA' } : { url: link, label: link === WEB_PAGE_URL ? 'Open HEMERA' : 'Download PDF' }, attachments: files });
         sent++;
       } catch (err) { console.error('Report to ' + p.email + ' failed: ' + err.message); failed.push(p.email); }
@@ -584,7 +628,7 @@ async function serverSwitchEmail(who, reason) {
   let go = false;
   await fsUpdate(DOC.serverMail, o => { o = o || {}; if (Date.now() - (o.at || 0) <= 3 * 3600 * 1000) return undefined; go = true; return { at: Date.now() }; });
   if (!go) return;
-  await notify.send({ emails: [{ to: 'seknaapp@gmail.com', subject: '🟠 HEMERA moved to the backup server', title: 'HEMERA is running on the backup server',
+  await notify.send({ emails: [{ to: 'seknaapp@gmail.com', subject: '🟠 HEMERA moved to the backup server', pic: 'backup', title: 'HEMERA is running on the backup server',
     html: P('The Firebase server did not answer, so HEMERA switched to Apps Script by itself. The team can keep working.') +
       '<p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#4c5464"><b>Reason:</b> ' + esc(reason || 'Unknown') + '<br><b>Seen by:</b> ' + esc(who.name || who.email) + '</p>' +
       P('Open Admin → Server in HEMERA for details. If the monthly limit was reached, billing has to be turned back on in Google Cloud.'),
@@ -986,4 +1030,4 @@ async function call(fn, args) {
 }
 const FNS = Object.keys(R).concat(['adminRestMove', 'adminRestMoveStatus']);
 
-module.exports = { reportFile, call, FNS, pushChecks, pushState, serverSwitchEmail, moved, fxRefreshIfDue, _season: { greetingEmail, seasonLastYear, seasonTotals, seasonEmailHtml, seasonsDue, nextSeason, seasonLeads } };
+module.exports = { epicFile, reportFile, call, FNS, pushChecks, pushState, serverSwitchEmail, moved, fxRefreshIfDue, _season: { greetingEmail, seasonLastYear, seasonTotals, seasonEmailHtml, seasonsDue, nextSeason, seasonLeads } };

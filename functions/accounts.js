@@ -158,7 +158,7 @@ const A = {
       return { hash: sha256(email + ':' + code), attempts: 0, exp: Date.now() + CFG.CODE_TTL_MS, cdUntil: Date.now() + CFG.CODE_COOLDOWN_MS, rl };
     });
     const name = nameFromEmail(email);
-    await relayEmail({ to: email, replyTo: CFG.SENDER_EMAIL, subject: 'Your HEMERA verification code: ' + code, title: 'Hi ' + esc(name) + ',', banner: { d: 'icons/email/code-d.jpg', p: 'icons/email/code-p.jpg' },
+    await relayEmail({ to: email, replyTo: CFG.SENDER_EMAIL, subject: 'Your HEMERA verification code: ' + code, title: 'Hi ' + esc(name) + ',', pic: 'code',
       html: P('Use this code to verify your email and request access to the HEMERA dashboard:') +
         '<div style="margin:0 0 16px;padding:16px;border-radius:12px;background:#eef2fd;text-align:center;font-size:30px;font-weight:800;letter-spacing:8px;color:#203C8E">' + code + '</div>' +
         '<p style="margin:0;font-size:12px;line-height:1.6;color:#8a92a0">The code expires in 10 minutes. If you did not request it, you can ignore this email.</p>' });
@@ -318,7 +318,7 @@ const A = {
       return list;
     });
     if (already) return { ok: true, already: true, name };
-    await relayEmail({ to: email, replyTo: CFG.SENDER_EMAIL, subject: name + ', you have access to the HEMERA dashboard', title: 'Hi ' + esc(name) + ',',
+    await relayEmail({ to: email, replyTo: CFG.SENDER_EMAIL, subject: name + ', you have access to the HEMERA dashboard', title: 'Hi ' + esc(name) + ',', pic: 'access',
       html: P('You have been given access to the HEMERA dashboard. Open the HEMERA app, or the link below, and confirm your email with the code we send you.'),
       button: { url: CFG.WEB_PAGE_URL, label: 'Open HEMERA' } });
     return { ok: true, already: false, name };
@@ -402,7 +402,7 @@ async function decide(id, status) {
     return list;
   });
   if (status === 'Approved' && before !== 'Approved' && row.tokenHash) {
-    await relayEmail({ to: row.email, replyTo: CFG.SENDER_EMAIL, subject: "You're verified, " + row.name + ' — HEMERA dashboard access is active',
+    await relayEmail({ to: row.email, replyTo: CFG.SENDER_EMAIL, subject: "You're verified, " + row.name + ' — HEMERA dashboard access is active', pic: 'verified',
       title: "You're verified, " + esc(row.name) + '!',
       html: P('Your identity has been confirmed and your access to the HEMERA dashboard is now active.') + P('Open the HEMERA app — or HEMERA on the web — to continue.'),
       button: { url: CFG.WEB_PAGE_URL, label: 'Open HEMERA' } }).catch(err => console.error('Approval email: ' + err.message));
@@ -420,7 +420,7 @@ function details(r) {
 async function adminRequestEmail(r, autoApproved) {
   const buttons = autoApproved ? [{ url: await reviewUrl(r.id, 'revoke'), label: 'Revoke this device' }]
     : [{ url: await reviewUrl(r.id, 'approve'), label: 'Approve', primary: true }, { url: await reviewUrl(r.id, 'deny'), label: 'Deny' }];
-  await relayEmail({ to: CFG.ADMIN_EMAIL, replyTo: r.email, subject: (autoApproved ? 'New device: ' : 'Access request: ') + r.name + ' (' + r.email + ')',
+  await relayEmail({ to: CFG.ADMIN_EMAIL, replyTo: r.email, subject: (autoApproved ? 'New device: ' : 'Access request: ') + r.name + ' (' + r.email + ')', pic: 'request',
     title: autoApproved ? 'New device signed in' : 'New access request',
     html: P(esc(r.name) + (autoApproved ? ' is already approved and confirmed their email on a new device, so it was approved automatically.' : ' confirmed their email and is asking for access to the HEMERA dashboard.')) + details(r),
     buttons, footer: 'Manage everyone from HEMERA → Admin → People.' });

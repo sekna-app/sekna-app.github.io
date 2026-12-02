@@ -362,7 +362,7 @@ async function usageMail(tz, sendMail, owners, mailReady) {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font:14px Arial,sans-serif">
     ${row('Alexandra questions on the server', use.n.toLocaleString('en-US'))}${row('Voice chats with Alexandra', (use.voice || 0).toLocaleString('en-US'))}${row('Gemini busy (too many at once)', use.limit)}${row('Gemini errors', use.err)}${row('Gemini plan', 'Free tier · no charge')}</table>`;
   let sent = 0;
-  for (const to of owners) { try { await sendMail({ to, subject: (kind === 'test' ? '[Test] ' : '') + 'HEMERA usage · ' + label, title: 'HEMERA usage · ' + label, html }); sent++; } catch (e) { console.error('Usage mail to ' + to + ': ' + e.message); } }
+  for (const to of owners) { try { await sendMail({ to, subject: (kind === 'test' ? '[Test] ' : '') + 'HEMERA usage · ' + label, pic: 'usage', title: 'HEMERA usage · ' + label, html }); sent++; } catch (e) { console.error('Usage mail to ' + to + ': ' + e.message); } }
   return { kind, sent };
 }
 
