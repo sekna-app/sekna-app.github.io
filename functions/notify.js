@@ -23,7 +23,7 @@ const userTopic = email => 'sekna-u-' + crypto.createHash('sha256').update(norm(
 
 function emailHtml(title, bodyHtml, banner) {
   // v822 an email may bring its own top picture (the sign-in code email: the owner's vault picture); the rest keep the Google Ads banner
-  const bn = banner && /^icons\/email\/[\w-]+\.jpg$/.test(banner.src || '') ? banner : null, bsrc = 'https://sekna-app.web.app/' + (bn ? bn.src + '?v=1' : 'icons/email/g-banner.jpg?v=2'), bpos = bn ? 'center bottom' : 'right bottom', bh = bn ? (bn.h || 230) : 170;
+  const bn = banner && /^icons\/email\/[\w-]+\.jpg$/.test(banner.src || '') ? banner : null, bsrc = 'https://sekna-app.web.app/' + (bn ? bn.src + '?v=2' : 'icons/email/g-banner.jpg?v=2'), bpos = bn ? 'center bottom' : 'right bottom', bh = bn ? (bn.h || 230) : 170;
   return '<div style="background:#f4f6fb;padding:28px 12px;font-family:Arial,Helvetica,sans-serif;color:#1d2433">' +
     // v801 the owner's Google Ads banner on top (as the TikTok email had); v802 the picture has calm dark space added on top and left and sits bottom right, so on a phone the logo sits above the phones on a plain area
     '<div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e6eaf4">' +
