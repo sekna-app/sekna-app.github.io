@@ -727,7 +727,7 @@ function seasonEmailHtml(s, k, rows) {
     btn('https://sekna-app.web.app/', 'Open Seasons Calendar', true);
   const img = '<img src="' + SEASON_IMG + k + '.jpg' + IMG_V + '" width="480" alt="' + e(s.name) + '" style="display:block;width:100%;max-width:480px;height:auto;border:0">';
   const full = '<div style="background:#f4f6fb;padding:28px 12px;font-family:Arial,Helvetica,sans-serif;color:#1d2433"><div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e6eaf4">' +
-    '<div style="background-color:#0c2266;background-image:linear-gradient(180deg,#2a4fb8 0%,#14317f 45%,#0a1e5a 80%,#06123c 100%);padding:20px 24px"><img src="https://sekna-app.web.app/icons/mail-logo.png?v=5" width="167" height="38" alt="HEMERA" style="display:block;border:0;width:167px;height:38px"></div>' +
+    '<div style="background-color:#0c2266;background-image:linear-gradient(180deg,#2a4fb8 0%,#14317f 45%,#0a1e5a 80%,#06123c 100%);padding:20px 24px"><img src="https://sekna-app.web.app/icons/mail-logo.png?v=5" width="112" height="26" alt="HEMERA" style="display:block;border:0;width:112px;height:26px"></div>' +
     img + '<div style="padding:22px 24px">' + info + '<h2 style="margin:10px 0 4px;font-size:22px;color:#1d2433">' + title + '</h2>' + rest + '</div>' +
     '<div style="padding:14px 24px;background:#f8f9fc;color:#8a92a0;font-size:11px">HEMERA • Day by day. · Sent because season alerts are on.</div></div></div>';
   // For the Apps Script relay (it wraps title + html in its own frame): the picture and the rest inside it.
@@ -742,7 +742,7 @@ function greetingEmail(k, rows, head) {
   const btn = '<a href="https://sekna-app.web.app/" style="display:inline-block;padding:12px 22px;margin:14px 0 0;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;background:#203C8E;color:#ffffff">Open HEMERA</a>';
   const text = '<p style="margin:0 0 14px;color:#3f475e;font-size:15px;line-height:1.6;white-space:pre-line">' + e(g[1]) + '</p>' + (rows ? lastYearTable(rows, head || 'LAST YEAR') : '') + btn;
   const full = '<div style="background:#f4f6fb;padding:28px 12px;font-family:Arial,Helvetica,sans-serif;color:#1d2433"><div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e6eaf4">' +
-    '<div style="background-color:#0c2266;background-image:linear-gradient(180deg,#2a4fb8 0%,#14317f 45%,#0a1e5a 80%,#06123c 100%);padding:20px 24px"><img src="https://sekna-app.web.app/icons/mail-logo.png?v=5" width="167" height="38" alt="HEMERA" style="display:block;border:0;width:167px;height:38px"></div>' +
+    '<div style="background-color:#0c2266;background-image:linear-gradient(180deg,#2a4fb8 0%,#14317f 45%,#0a1e5a 80%,#06123c 100%);padding:20px 24px"><img src="https://sekna-app.web.app/icons/mail-logo.png?v=5" width="112" height="26" alt="HEMERA" style="display:block;border:0;width:112px;height:26px"></div>' +
     '<img src="' + img + '" width="480" alt="' + e(g[0]) + '" style="display:block;width:100%;max-width:480px;height:auto;border:0">' +
     '<div style="padding:22px 24px"><h2 style="margin:0 0 8px;font-size:22px;color:#1d2433">' + e(g[0]) + '</h2>' + text + '</div>' +
     '<div style="padding:14px 24px;background:#f8f9fc;color:#8a92a0;font-size:11px">HEMERA • Day by day.</div></div></div>';

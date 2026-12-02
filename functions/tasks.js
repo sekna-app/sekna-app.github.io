@@ -713,7 +713,7 @@ function birthdayMail(name, dayLine) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:18px;overflow:hidden">
 <tr><td style="background:#0b1236;background-image:radial-gradient(120% 90% at 80% 0%,rgba(243,213,142,.5),transparent 60%),linear-gradient(135deg,#0b1236,#1b2f7a);padding:24px 22px 28px;color:#ffffff;position:relative">
 <div style="position:relative">${conf}
-<img src="https://sekna-app.web.app/get/logo-white.webp" alt="HEMERA" height="22" style="display:block;height:22px">
+<img src="https://sekna-app.web.app/icons/mail-logo.png?v=5" width="112" height="26" alt="HEMERA" style="display:block;border:0;width:112px;height:26px">
 <div style="font-size:34px;line-height:1.15;font-weight:900;margin:20px 0 6px;letter-spacing:-.5px">Happy birthday,<br><span style="color:#F3D58E">${esc(name)}</span>!</div>
 <div style="color:#C9D3F5;font-size:14px;font-weight:600">${esc(dayLine)}</div>
 <div style="position:absolute;right:0;bottom:-8px;font-size:64px;line-height:1">🎂</div></div></td></tr>

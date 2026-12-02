@@ -22,26 +22,32 @@ const userTopic = email => 'sekna-u-' + crypto.createHash('sha256').update(norm(
 /* ---------- the HEMERA email design (as in Code.gs) ---------- */
 
 function emailHtml(title, bodyHtml, banner) {
-  // v822 an email may bring its own top picture (the sign-in code email: the owner's vault picture); the rest keep the Google Ads banner
-  const bn = banner && /^icons\/email\/[\w-]+\.jpg$/.test(banner.src || '') ? banner : null, bsrc = 'https://sekna-app.web.app/' + (bn ? bn.src + '?v=3' : 'icons/email/g-banner.jpg?v=2'), bpos = bn ? (bn.pos === 'right' ? 'right bottom' : 'center bottom') : 'right bottom', bh = bn ? (bn.h || 230) : 170;
+  // v829 every HEMERA email shows the logo at one size (112x26). An email may bring its own top picture made for a computer and a
+  // phone (the sign-in code email, placed by the owner in the app); the logo is part of those pictures. The rest keep the Google Ads banner.
+  const LOGO = '<img src="https://sekna-app.web.app/icons/mail-logo.png?v=5" width="112" height="26" alt="HEMERA" style="display:block;border:0;width:112px;height:26px;color:#ffffff;font-size:18px;font-weight:800">';
+  const ok = v => /^icons\/email\/[\w-]+\.jpg$/.test(v || ''), U = v => 'https://sekna-app.web.app/' + v + '?v=1';
+  const top = banner && ok(banner.d) && ok(banner.p)
+    ? '<div class="hm-bd"><img src="' + U(banner.d) + '" width="600" alt="HEMERA" style="display:block;border:0;width:100%;max-width:600px;height:auto"></div>' +
+      '<!--[if !mso]><!--><div class="hm-bp" style="display:none;max-height:0;overflow:hidden;mso-hide:all"><img src="' + U(banner.p) + '" width="350" alt="HEMERA" style="display:block;border:0;width:100%;height:auto"></div><!--<![endif]-->'
+    : '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td background="https://sekna-app.web.app/icons/email/g-banner.jpg?v=2" bgcolor="#050a1b" valign="top" ' +
+      'style="background:#050a1b url(https://sekna-app.web.app/icons/email/g-banner.jpg?v=2) right bottom / cover no-repeat;height:170px;padding:20px 24px">' + LOGO + '</td></tr></table>';
   return '<div style="background:#f4f6fb;padding:28px 12px;font-family:Arial,Helvetica,sans-serif;color:#1d2433">' +
-    // v801 the owner's Google Ads banner on top (as the TikTok email had); v802 the picture has calm dark space added on top and left and sits bottom right, so on a phone the logo sits above the phones on a plain area
-    '<div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e6eaf4">' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td background="' + bsrc + '" bgcolor="#050a1b" valign="top" ' +
-    'style="background:#050a1b url(' + bsrc + ') ' + bpos + ' / cover no-repeat;height:' + bh + 'px;padding:20px 24px">' +
-    '<img src="https://sekna-app.web.app/icons/mail-logo.png?v=5" width="140" height="32" alt="HEMERA" style="display:block;border:0;width:140px;height:32px;color:#ffffff;font-size:20px;font-weight:800"></td></tr></table>' +
+    '<div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e6eaf4">' + top +
     '<div style="padding:24px"><h2 style="margin:0 0 12px;font-size:19px;color:#1d2433">' + title + '</h2>' + bodyHtml + '</div>' +
     '<div style="padding:14px 24px;background:#f8f9fc;color:#8a92a0;font-size:11px">HEMERA • Day by day.</div></div></div>';
 }
+// v829 a phone shows the phone picture (where the mail app reads styles); everywhere else the computer picture
+const PHONE_CSS = '<style>@media only screen and (max-width:480px){.hm-bd{display:none!important}.hm-bp{display:block!important;max-height:none!important;overflow:visible!important}}</style>';
 function button(href, label, primary) {
   return '<a href="' + esc(href) + '" style="display:inline-block;padding:12px 22px;margin:4px 8px 0 0;border-radius:10px;' +
     'text-decoration:none;font-weight:700;font-size:14px;' + (primary ? 'background:#203C8E;color:#ffffff' : 'background:#eef1f7;color:#1d2433') + '">' + esc(label) + '</a>';
 }
 function render(m) {
-  return emailHtml(String(m.title || ''), String(m.html || '') +
+  const body = emailHtml(String(m.title || ''), String(m.html || '') +
     (m.button && m.button.url ? button(m.button.url, m.button.label || 'Open HEMERA', true) : '') +
     (Array.isArray(m.buttons) ? m.buttons.slice(0, 3).map(b => button(b.url, b.label || 'Open', !!b.primary)).join('') : '') +
     (m.footer ? '<p style="margin:18px 0 0;font-size:12px;color:#8a92a0">' + esc(m.footer) + '</p>' : ''), m.banner);
+  return m.banner ? '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' + PHONE_CSS + '</head><body style="margin:0">' + body + '</body></html>' : body;
 }
 
 /* ---------- Gmail ---------- */
