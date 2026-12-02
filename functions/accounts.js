@@ -158,7 +158,7 @@ const A = {
       return { hash: sha256(email + ':' + code), attempts: 0, exp: Date.now() + CFG.CODE_TTL_MS, cdUntil: Date.now() + CFG.CODE_COOLDOWN_MS, rl };
     });
     const name = nameFromEmail(email);
-    await relayEmail({ to: email, replyTo: CFG.SENDER_EMAIL, subject: 'Your HEMERA verification code: ' + code, title: 'Hi ' + esc(name) + ',', banner: { src: 'icons/email/code-vault.jpg', h: 230 },
+    await relayEmail({ to: email, replyTo: CFG.SENDER_EMAIL, subject: 'Your HEMERA verification code: ' + code, title: 'Hi ' + esc(name) + ',', banner: { src: 'icons/email/code-beams.jpg', h: 230 },
       html: P('Use this code to verify your email and request access to the HEMERA dashboard:') +
         '<div style="margin:0 0 16px;padding:16px;border-radius:12px;background:#eef2fd;text-align:center;font-size:30px;font-weight:800;letter-spacing:8px;color:#203C8E">' + code + '</div>' +
         '<p style="margin:0;font-size:12px;line-height:1.6;color:#8a92a0">The code expires in 10 minutes. If you did not request it, you can ignore this email.</p>' });
