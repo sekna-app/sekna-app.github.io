@@ -8456,6 +8456,23 @@ body.dark-mode .lc2-done{background:#13261d}body.dark-mode .lc2-done b{color:#ee
 .phn-fx{padding:0 16px 12px;text-align:right;font:800 12.5px Inter,system-ui,sans-serif;color:#2c4fb8}
 body.dark-mode .phn{background:#151a22}body.dark-mode .phn-st b{color:#eef1f7}body.dark-mode .phn-st>div+div{border-color:#252a32}body.dark-mode .phn-fx{color:#9db7ff}body.dark-mode .phn-st em.ok{color:#4fd18b}body.dark-mode .phn-st em.lo{color:#ff8f9b}
 @media (min-width:1100px){#phBody .phn{display:grid;grid-template-columns:minmax(280px,1.1fr) 1.4fr 150px;align-items:stretch;border-radius:0;box-shadow:none}#phBody .phn+.phn,#phBody .phs+.phn,#phBody .phn+.phs{border-top:1px solid #eef1f6!important}#phBody .phn-st{align-items:center}#phBody .phn-fx{align-self:center;padding:0 18px}}
+.gw-ov{position:fixed;inset:0;z-index:2147482500;background:rgba(12,20,50,.5);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.gw-card{width:100%;max-width:560px;max-height:100%;overflow:auto;background:#fff;border-radius:22px;padding:16px;display:grid;gap:10px;font-family:Inter,system-ui,sans-serif;color:#141b33}
+.gw-hd{display:flex;align-items:center;justify-content:space-between}.gw-hd b{font-size:16px}.gw-x{border:0;background:#f4f6fb;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:14px}
+.gw-tip{margin:0;font-size:12.5px;color:#6b7385;font-weight:600}
+.gw-stage{position:relative;width:100%;overflow:hidden;border-radius:12px;box-shadow:0 0 0 1px #e6e9f2;touch-action:none}
+.gw-sl{display:grid;grid-template-columns:70px 1fr 48px;align-items:center;gap:8px;font-size:12.5px;font-weight:800}.gw-sl input{width:100%}.gw-sl em{font-style:normal;text-align:right;color:#2c4fb8}
+.gw-num{font:700 12px ui-monospace,Menlo,monospace;color:#4b5263;background:#f4f6fb;border-radius:10px;padding:8px 10px}
+.gw-btns{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}.gw-btns button{border-radius:12px;padding:11px;font:800 13.5px Inter,system-ui,sans-serif;border:1.5px solid #e6e9f2;background:#fff;cursor:pointer}.gw-btns .gw-sv{border:0;background:linear-gradient(135deg,#2c4fb8,#14245e);color:#fff}
+.gw-done{font-size:12.5px;line-height:1.5;color:#13542f;background:#e9f7ee;border-radius:12px;padding:10px 12px;display:grid;gap:6px}.gw-done code{font:700 12px ui-monospace,Menlo,monospace;color:#141b33;background:#fff;border-radius:8px;padding:6px 8px;word-break:break-word}
+.gw-cp{justify-self:start;border:0;border-radius:99px;padding:6px 12px;background:#14245e;color:#fff;font:800 12px Inter,system-ui,sans-serif;cursor:pointer}
+.emp-open{display:block;width:100%;margin:10px 0;border:1.5px solid #c9d2ea;background:#fff;border-radius:14px;padding:12px 14px;font:800 14px Inter,system-ui,sans-serif;color:#2c4fb8;cursor:pointer;text-align:left} /* v827 code email picture tool (owner) */
+.emp-tabs{display:flex;gap:6px;background:#f4f6fb;border-radius:12px;padding:4px}.emp-tabs button{flex:1;border:0;background:none;border-radius:9px;padding:8px;font:800 13px Inter,system-ui,sans-serif;color:#6b7385;cursor:pointer}.emp-tabs button.on{background:#fff;color:#14245e;box-shadow:0 2px 8px rgba(20,40,110,.12)}
+.emp-wrap{position:relative;width:100%;overflow:hidden;display:flex;justify-content:center}
+.emp-st{position:relative;flex:none;transform-origin:top center;overflow:hidden;border-radius:12px;background:linear-gradient(160deg,#0b0d13 0%,#121c38 55%,#283e78 100%);touch-action:none}
+.emp-lg{position:absolute;left:24px;top:20px;width:140px;height:32px;z-index:2;pointer-events:none}
+.emp-sc{position:absolute;height:auto;cursor:grab;user-select:none;-webkit-user-drag:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 28%),linear-gradient(180deg,transparent,#000 22%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 28%),linear-gradient(180deg,transparent,#000 22%);mask-composite:intersect;outline:2px dashed rgba(255,255,255,.55);outline-offset:3px}
+body.dark-mode .emp-open{background:#151a22;border-color:#2a313c;color:#9db7ff}
 .sks.sks-wait,.sks.sks-wait *{animation-play-state:paused!important}
 #launchSp .lsp-mk{animation-duration:.4s!important}#launchSp .lsp-ln{animation-delay:.35s!important}#launchSp .lsp-tg{animation-delay:.45s!important} /* v818 a one-second HEMERA */
 .sks.sks-art .sks-bar i{animation-duration:.75s!important;animation-delay:.1s!important}.sks.sks-art .sks-bar{animation-delay:0s!important} /* v816 the season page waits under Goldline, then its logo and bar play */
@@ -12378,9 +12395,43 @@ function syncNativeSettings(){
 function openSettings(){
  closeSidebar();syncSettingsControls();renderProfileCard();try{myAvDraw()}catch(e){}settingsUser();drawAccCur();drawSpendAlertOpts();drawRoasAlertOpts();drawSeasonTest();
  
- ['tpTitle','tpCard'].forEach(id=>{const x=document.getElementById(id);if(x)x.hidden=!mrOwner()});tpFoldSet();
+ ['tpTitle','tpCard'].forEach(id=>{const x=document.getElementById(id);if(x)x.hidden=!mrOwner()});tpFoldSet();try{empBtn()}catch(e){}
  const el=document.getElementById('settingsOverlay');if(el)el.classList.add('open');
 }
+
+
+const EMP_DEF={d:{h:200,x:365,y:40,w:235},p:{h:200,x:161,y:71,w:189}},EMP_W={d:600,p:350};
+function empGet(){try{const g=JSON.parse(localStorage.getItem('hm_emp')||'null');if(g&&g.d&&g.p&&['h','x','y','w'].every(k=>isFinite(g.d[k])&&isFinite(g.p[k])))return g}catch(e){}return JSON.parse(JSON.stringify(EMP_DEF))}
+function empText(g){const r=v=>Math.round(v),t=k=>`h ${r(g[k].h)}, x ${r(g[k].x)}, y ${r(g[k].y)}, size ${r(g[k].w)}`;return `Code email picture · computer: ${t('d')} · phone: ${t('p')}`}
+function empBtn(){const c=document.getElementById('tpCard');if(!c)return;let b=document.getElementById('empBtn');
+ if(!b){b=document.createElement('button');b.type='button';b.id='empBtn';b.className='emp-open';b.textContent='Code email picture';b.onclick=empOpen;c.after(b)}b.hidden=!mrOwner()}
+function empOpen(){document.getElementById('empBox')?.remove();const g=empGet();let dev='p';
+ const o=document.createElement('div');o.id='empBox';o.className='gw-ov';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Place the code email picture');
+ o.innerHTML=`<div class="gw-card"><div class="gw-hd"><b>Code email picture</b><button type="button" class="gw-x" aria-label="Close">✕</button></div>
+  <div class="emp-tabs" role="tablist"><button type="button" data-d="p">Phone</button><button type="button" data-d="d">Computer</button></div>
+  <p class="gw-tip">Drag the picture. The HEMERA logo shows where it sits in the email.</p>
+  <div class="emp-wrap"><div class="emp-st" id="empSt"><img class="emp-lg" src="icons/mail-logo.png?v=5" alt=""><img class="emp-sc" id="empSc" src="icons/email/code-beams-scene.jpg?v=1" alt="" draggable="false"></div></div>
+  <label class="gw-sl"><span>Size</span><input type="range" min="80" max="700" step="1" id="empW"><em id="empWv"></em></label>
+  <label class="gw-sl"><span>Height</span><input type="range" min="120" max="320" step="2" id="empH"><em id="empHv"></em></label>
+  <div class="gw-num" id="empNum"></div>
+  <div class="gw-btns"><button type="button" class="gw-rs">Reset</button><button type="button" class="gw-sv">Save</button></div><div class="gw-done" id="empDone" hidden></div></div>`;
+ document.body.appendChild(o);
+ const wrap=o.querySelector('.emp-wrap'),st=o.querySelector('#empSt'),sc=o.querySelector('#empSc'),W=o.querySelector('#empW'),H=o.querySelector('#empH');
+ const k=()=>Math.min(1,wrap.clientWidth/EMP_W[dev]);
+ const apply=()=>{const v=g[dev],kk=k();st.style.width=EMP_W[dev]+'px';st.style.height=v.h+'px';st.style.transform=`scale(${kk})`;wrap.style.height=Math.round(v.h*kk)+'px';
+  sc.style.left=v.x+'px';sc.style.top=v.y+'px';sc.style.width=v.w+'px';W.value=v.w;H.value=v.h;o.querySelector('#empWv').textContent=Math.round(v.w);o.querySelector('#empHv').textContent=Math.round(v.h);
+  o.querySelectorAll('.emp-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.d===dev));o.querySelector('#empNum').textContent=empText(g)};
+ o.querySelectorAll('.emp-tabs button').forEach(b=>b.onclick=()=>{dev=b.dataset.d;apply()});
+ W.oninput=()=>{const v=g[dev],cx=v.x+v.w/2,cy=v.y+v.w*.679/2;v.w=+W.value;v.x=cx-v.w/2;v.y=cy-v.w*.679/2;apply()};H.oninput=()=>{g[dev].h=+H.value;apply()};
+ let d=null;sc.addEventListener('pointerdown',e=>{e.preventDefault();sc.setPointerCapture(e.pointerId);d={x:e.clientX,y:e.clientY,ox:g[dev].x,oy:g[dev].y}});
+ sc.addEventListener('pointermove',e=>{if(!d)return;const kk=k();g[dev].x=d.ox+(e.clientX-d.x)/kk;g[dev].y=d.oy+(e.clientY-d.y)/kk;apply()});
+ const up=()=>{d=null};sc.addEventListener('pointerup',up);sc.addEventListener('pointercancel',up);
+ o.querySelector('.gw-rs').onclick=()=>{g[dev]=JSON.parse(JSON.stringify(EMP_DEF[dev]));apply()};
+ const close=()=>{o.remove();window.removeEventListener('resize',apply)};o.querySelector('.gw-x').onclick=close;o.addEventListener('click',e=>{if(e.target===o)close()});window.addEventListener('resize',apply);
+ o.querySelector('.gw-sv').onclick=()=>{try{localStorage.setItem('hm_emp',JSON.stringify(g))}catch(e){}
+  const dn=o.querySelector('#empDone');dn.hidden=false;dn.innerHTML=`<b>Saved on this device.</b> Send these numbers to have them written into the email for everyone:<code>${esc(empText(g))}</code><button type="button" class="gw-cp">Copy</button>`;
+  dn.querySelector('.gw-cp').onclick=async ev=>{try{await navigator.clipboard.writeText(empText(g));ev.target.textContent='Copied ✓'}catch(_){ev.target.textContent='Select and copy the line'}}};
+ apply()}
 
 function tpFoldSet(){let o=false;try{o=localStorage.getItem('sekna_tp_open')==='1'}catch(e){}document.getElementById('tpTitle')?.classList.toggle('open',o);document.getElementById('tpCard')?.classList.toggle('tp-shut',!o)}
 function tpFold(){let o=false;try{o=localStorage.getItem('sekna_tp_open')==='1'}catch(e){}try{localStorage.setItem('sekna_tp_open',o?'0':'1')}catch(e){}tpFoldSet()}
