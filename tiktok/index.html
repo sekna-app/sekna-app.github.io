@@ -8446,6 +8446,16 @@ window.addEventListener('load',function(){
 .lc2-done b{display:block;font:800 15px Inter,system-ui,sans-serif;color:#141b33}.lc2-done small{display:block;margin-top:2px;font:700 12.5px/1.45 Inter,system-ui,sans-serif;color:#6b7385}
 .lc2-link{all:unset;cursor:pointer;display:block;margin:12px 2px 0 auto;width:max-content;font:800 13px Inter,system-ui,sans-serif;color:#2c4fb8}
 body.dark-mode .lc2-done{background:#13261d}body.dark-mode .lc2-done b{color:#eef1f7}body.dark-mode .lc2-link{color:#9db7ff}
+.phn{border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 6px 18px rgba(20,40,110,.09);cursor:pointer;min-width:0} /* v821 Plan History · Navy header */
+.phn-hd{background:linear-gradient(135deg,#2547b0,#14245e);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.phn-hd small{display:block;font:900 10px Inter,system-ui,sans-serif;letter-spacing:.14em;color:#e2b874}.phn-hd b{display:block;margin-top:2px;font:700 18px 'Space Grotesk',Inter,system-ui,sans-serif}
+.phn-ac{font:900 34px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;background:linear-gradient(180deg,#ffffff 0%,#e3e7ef 45%,#9aa3b5 55%,#eef1f6 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.phn-st{display:grid;grid-template-columns:repeat(3,1fr);padding:12px 6px}.phn-st>div{text-align:center;display:grid;gap:2px;min-width:0}.phn-st>div+div{border-left:1px solid #e6e9f2}
+.phn-st small{font:900 10px Inter,system-ui,sans-serif;letter-spacing:.1em;color:#6b7385}.phn-st b{font:800 15px Inter,system-ui,sans-serif;color:#141b33;font-variant-numeric:tabular-nums}.phn-st em{font:800 11px Inter,system-ui,sans-serif;font-style:normal}
+.phn-st em.ok{color:#13804f}.phn-st em.lo{color:#d43f52}
+.phn-fx{padding:0 16px 12px;text-align:right;font:800 12.5px Inter,system-ui,sans-serif;color:#2c4fb8}
+body.dark-mode .phn{background:#151a22}body.dark-mode .phn-st b{color:#eef1f7}body.dark-mode .phn-st>div+div{border-color:#252a32}body.dark-mode .phn-fx{color:#9db7ff}body.dark-mode .phn-st em.ok{color:#4fd18b}body.dark-mode .phn-st em.lo{color:#ff8f9b}
+@media (min-width:1100px){#phBody .phn{display:grid;grid-template-columns:minmax(280px,1.1fr) 1.4fr 150px;align-items:stretch;border-radius:0;box-shadow:none}#phBody .phn+.phn,#phBody .phs+.phn,#phBody .phn+.phs{border-top:1px solid #eef1f6!important}#phBody .phn-st{align-items:center}#phBody .phn-fx{align-self:center;padding:0 18px}}
 .sks.sks-wait,.sks.sks-wait *{animation-play-state:paused!important}
 #launchSp .lsp-mk{animation-duration:.4s!important}#launchSp .lsp-ln{animation-delay:.35s!important}#launchSp .lsp-tg{animation-delay:.45s!important} /* v818 a one-second HEMERA */
 .sks.sks-art .sks-bar i{animation-duration:.75s!important;animation-delay:.1s!important}.sks.sks-art .sks-bar{animation-delay:0s!important} /* v816 the season page waits under Goldline, then its logo and bar play */
@@ -21809,8 +21819,11 @@ function drawPlanHistory(){
    const ch=(s.channels||[]).map(c=>Object.assign({},c,{n:chName(c.channel)})).sort((x,y)=>(y.roas||0)-(x.roas||0)).map(c=>`<tr><td class="mp-n">${chIco(c.channel)}${esc(CHANNEL_SHORT[c.channel]||c.n)}</td><td>${mpK(c.planSpend)}</td><td>${mpK(c.spend)}</td><td>${c.planSpend?`<b class="phx-op ${phOpCls(c.spend/c.planSpend)}">${mpPct(c.spend/c.planSpend)}</b>`:'—'}</td><td>${mpK(c.value)}</td><td>${c.roas!=null?fmt(c.roas,2)+'x':'—'}</td></tr>`).join('');
    const saved=s.savedAt?new Date(s.savedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
    const fold=!(PH.shown&&PH.shown[s.month]);
-   if(fold)return `<div class="phs fold" onclick="phToggle('${s.month}')" role="button" tabindex="0" aria-label="${esc(monthName(s.month,true))}, open the statement">
-    <div class="phs-big"><div><span class="phs-fm">${esc(monthName(s.month,true))}</span><small>PLAN ACHIEVEMENT</small><b>${mpPct(all)}</b></div></div><div class="phs-fx">See the details ▾</div></div>`;
+   
+   if(fold){const st=(l,av,pv,spend)=>{const r=pv?av/pv:null,d=r==null?null:(r-1)*100;const t=r==null?'—':spend&&Math.abs(d)<=5?'on target':(d>=0?'+':'−')+Math.abs(d).toFixed(0)+'%';const c=r==null?'':spend?(Math.abs(d)<=5?'ok':'lo'):(d>=0?'ok':'lo');return `<div><small>${l}</small><b>${r!=null?mpPct(r):'—'}</b><em class="${c}">${t}</em></div>`};
+    return `<div class="phn" onclick="phToggle('${s.month}')" role="button" tabindex="0" aria-label="${esc(monthName(s.month,true))}, open the statement">
+    <div class="phn-hd"><div><small>PLAN ACHIEVEMENT</small><b>${esc(monthName(s.month,true))}</b></div><span class="phn-ac">${mpPct(all)}</span></div>
+    <div class="phn-st">${st('SPEND',a.spend,p.spend,1)}${st('VALUE',a.value,p.value)}${st('CONV.',a.conversions,p.conversions)}</div><div class="phn-fx">See the details ›</div></div>`}
    return `<div class="phs${open?' open':''}" onclick="phToggle('${s.month}')">
     <div class="phs-hd"><b>HEMERA<i>·</i></b><div>${esc(accName)}<br>STATEMENT · ${esc(monthName(mon,true).toUpperCase())}</div></div>
     <h3>${esc(monthName(s.month,true))}</h3><div class="phs-sub">${s.daysLive} of ${s.daysTotal} days · ${esc(s.hijriFrom)} – ${esc(s.hijriTo)}</div>
