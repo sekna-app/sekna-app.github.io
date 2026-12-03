@@ -578,4 +578,31 @@ function lyOf(k, x, hist) {
   };
 }
 
-module.exports = { ttCamp, buildTikTokCamp, buildTikTokData, buildTikTokMonths, buildTikTokSnap, buildTikTokAcct, buildTikTokFeed, TT_CH, TT_SHEET_ID, fn };
+/* v832 Plan Performance History for TikTok, made from the sheet itself: every finished month that has a plan block in the
+   "Media plan" tab and days in the history or its month tab, in the same shape as Google's saved months. Kept for 30 minutes. */
+let phHeld = null;
+async function buildTikTokPlanHistory() {
+  if (phHeld && Date.now() - phHeld.at < HIST_TTL) return phHeld.list;
+  const meta = await sheetMeta(TT_SHEET_ID);
+  const planTab = meta.sheets.find(s => /^media plan$/i.test(String(s.title).trim()));
+  const planRows = planTab ? ((await batchGet(TT_SHEET_ID, [a1(planTab.title, 'A1:O600')]))[0] || []) : [];
+  const hist = await buildTikTokMonths(meta);
+  const now = new Date(), cur = now.getUTCFullYear() + '-' + pad(now.getUTCMonth() + 1);
+  const div = (a, b) => (b ? a / b : null), list = [];
+  Object.keys(hist.months).filter(mk => mk < cur).sort().forEach(mk => {
+    const P = readPlan(planRows, mk); if (!P.found) return;
+    const m = hist.months[mk], y = +mk.slice(0, 4), mo = +mk.slice(5, 7), dim = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    const plan = { spend: 0, conversions: 0, value: 0 };
+    TT_CH.forEach(c => { plan.spend += P.types[c].budget; plan.conversions += P.types[c].conv; plan.value += P.types[c].value; });
+    if (!plan.spend) return;
+    plan.roas = div(plan.value, plan.spend);
+    const actual = { spend: m.spend, conversions: m.conversions, value: m.value, roas: div(m.value, m.spend) };
+    list.push({ account: 'tt', month: mk, hijriFrom: hijriOf(mk + '-01'), hijriTo: hijriOf(mk + '-' + pad(dim)), daysTotal: dim, daysLive: m.days || dim,
+      plan, planToDate: plan, actual, auto: true,
+      channels: TT_CH.map(c => { const a = m.channels[c] || { spend: 0, conversions: 0, value: 0 }; return { channel: c, planSpend: P.types[c].budget, spend: a.spend, planValue: P.types[c].value, value: a.value, conversions: a.conversions, roas: div(a.value, a.spend) }; }),
+      savedAt: null });
+  });
+  phHeld = { at: Date.now(), list };
+  return list;
+}
+module.exports = { buildTikTokPlanHistory, ttCamp, buildTikTokCamp, buildTikTokData, buildTikTokMonths, buildTikTokSnap, buildTikTokAcct, buildTikTokFeed, TT_CH, TT_SHEET_ID, fn };

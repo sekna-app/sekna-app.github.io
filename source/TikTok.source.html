@@ -11425,6 +11425,7 @@ body.dark-mode .nf-ddb,body.dark-mode .nf-ddm{background:#151a22;border-color:#2
   <button class="sk-grp" type="button" data-grp="ps" onclick="navGroup('ps')" aria-expanded="false"><span class="sk-gt"><b>Performance Snapshots</b><small class="sk-gn"></small></span><svg class="sk-gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   <div class="sk-grp-body" id="grp-ps"><nav class="sk-nav" aria-label="Performance Snapshots">
     <button class="sk-nav-btn" id="campTabBtn" type="button" onclick="switchDashboardTab('camp')"><span class="sk-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg></span><span>Campaign Performance</span></button>
+    <button class="sk-nav-btn" id="chgTabBtn" type="button" onclick="switchDashboardTab('chg')"><span class="sk-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M4 15l3-4 3 2"/><path d="M14 13l3-5 3 2"/><path d="M15 6h4v4"/></svg></span><span>Did it work?</span><span class="sk-soon sk-new">New</span></button>
     <button class="sk-nav-btn" id="ttcrTabBtn" type="button" onclick="switchDashboardTab('ttcr')"><span class="sk-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="13" height="14" rx="2.5"/><path d="M16.5 10l4-2.5v9l-4-2.5"/></svg></span><span>Creatives</span></button>
     <button class="sk-nav-btn" id="tttpTabBtn" type="button" onclick="switchDashboardTab('tttp')"><span class="sk-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><path d="M14 17h6M17 14v6"/></svg></span><span>Topics &amp; Landing Pages</span></button>
     <button class="sk-nav-btn" id="ttpaTabBtn" type="button" onclick="switchDashboardTab('ttpa')"><span class="sk-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0M10.5 20a5.5 5.5 0 0 1 11 0"/></svg></span><span>Partners</span></button>
@@ -19979,7 +19980,8 @@ function myPerms(){
 }
 // Pages of the side menu and share are on unless Admin → Permissions turned them off.
 const VIEW_KEYS=['overview','days','channel','plans','ranks','camp','months','seasons','ask','team','mine','leaveview','notifs','updates','about','share'];
-function canDo(k){if(['lab','plans','ranks','terms','chg'].indexOf(k)>=0)return false;const p=myPerms();if(k==='terms'||k==='ttcr'||k==='tttp'||k==='ttpa'||k==='ttac'||k==='ttqa'||k==='ttis'||k==='ttcm'||k==='ttah')k='ranks';if(k==='chg')k='camp'; // Search Terms follows Top & Bottom 5
+function canDo(k){if(['lab','ranks','terms'].indexOf(k)>=0)return false; // v832 Plan Performance History and Did it work? are on for TikTok
+const p=myPerms();if(k==='terms'||k==='ttcr'||k==='tttp'||k==='ttpa'||k==='ttac'||k==='ttqa'||k==='ttis'||k==='ttcm'||k==='ttah')k='ranks';if(k==='chg')k='camp'; // Search Terms follows Top & Bottom 5
  if(k==='lab')return p.lab===true||p.lab==='view';return k in p?p[k]===true:VIEW_KEYS.includes(k)}
 // Media Plan Lab: 'view' opens it, but only true can change anything.
 function labEdit(){return myPerms().lab===true}
