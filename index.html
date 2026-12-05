@@ -12696,11 +12696,11 @@ ${akIntroHtml()}</div>
  if(tab==='about'&&AK.editor&&ASK_HEMERA_URL){akBotLoad();akReqsLoad()}}
  
 const AK_OWNER=['ibrahim@sekna.co.uk','ibrahim.amin6700@gmail.com'];
-function akOwner(){const P=akPpl();for(const e of AK_OWNER){const p=P.find(x=>String(x.email).toLowerCase()===e);if(p)return{email:p.email,name:String(p.name||'Ibrahim').split(' ')[0]}}return{email:AK_OWNER[0],name:'Ibrahim'}}
-async function akOpenOwner(e){try{await akTeamData()}catch(x){}const o=akOwner();try{profOpen(o.email,e)}catch(x){showSettingsToast('Could not open the profile')}}
+function akTeacher(){const P=akPpl();for(const e of AK_OWNER){const p=P.find(x=>String(x.email).toLowerCase()===e);if(p)return{email:p.email,name:String(p.name||'Ibrahim').split(' ')[0]}}return{email:AK_OWNER[0],name:'Ibrahim'}}
+async function akOpenOwner(e){try{await akTeamData()}catch(x){}const o=akTeacher();try{profOpen(o.email,e)}catch(x){showSettingsToast('Could not open the profile')}}
 const AK_TGI='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTIiIGZpbGw9IiMyMjlFRDkiLz48cGF0aCBkPSJNNS40IDExLjdsMTEuNC00LjRjLjUtLjIgMSAuMS44LjlsLTEuOSA5LjFjLS4xLjYtLjUuOC0xLjEuNWwtMy0yLjItMS40IDEuNGMtLjIuMi0uMy4zLS42LjNsLjItMy4xIDUuNi01LjFjLjItLjIgMC0uMy0uNC0uMWwtNi45IDQuNC0zLS45Yy0uNi0uMi0uNi0uNi4zLS44eiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==';
 function akIntroHtml(){const tg='<img class="ak-tgi" src="'+AK_TGI+'" alt="">';return `   <div>${akI('rep')}<span>Works at <b>HEMERA</b></span></div>
-   <div>${akI('teach')}<span>Taught by <a class="ak-ment" href="#" onclick="event.preventDefault();akOpenOwner(event)">@${akEsc(akOwner().name)}</a></span></div>
+   <div>${akI('teach')}<span>Taught by <a class="ak-ment" href="#" onclick="event.preventDefault();akOpenOwner(event)">@${akEsc(akTeacher().name)}</a></span></div>
    <div><u><svg class="ak-flag2" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="10" rx="2" fill="#0057B7"/><rect y="10" width="30" height="10" rx="2" fill="#FFD700"/><rect y="8" width="30" height="4" fill="#0057B7"/><rect y="10" width="30" height="2" fill="#FFD700"/></svg></u><span>From <b>Alexandria, Egypt</b></span></div>
    <a href="https:\/\/t.me/Seknaa_bot" target="_blank" rel="noopener">${tg}<span>On Telegram <b>@Seknaa_bot</b></span></a>`}
 function akStoryAt(i){akStory();if(window.AKST)AKST.ret=1;if(i)setTimeout(()=>akStoryShow(i),60)}
@@ -13680,7 +13680,10 @@ function switchDashboardTab(tab){
  const prev=DASH_TABS.indexOf(CURRENT_TAB);
  
  if(tab==='months'&&CURRENT_TAB!=='months'&&MONTH_MODE!=='one'){MONTH_MODE='one';['mxOneBtn','mxCmpBtn'].forEach((id,i)=>{const b=document.getElementById(id);if(b)b.classList.toggle('on',i===0)})}
+ const wasTab=CURRENT_TAB;
  CURRENT_TAB=DASH_TABS.includes(tab)?tab:'overview';
+ 
+ if(wasTab!==CURRENT_TAB){try{window.scrollTo({top:0,left:0,behavior:'instant'})}catch(e){try{window.scrollTo(0,0)}catch(_){}}}
  setFooter();
  if(typeof lmpDraw==='function'){LMP_OPEN=false;lmpDraw()}
  DASH_TABS.forEach(t=>{
@@ -14714,7 +14717,11 @@ function renderWeekly(rows){
  let live=list.findIndex(w=>{const r=weekRangeEnd(w);return r&&day>=r.start&&day<=r.end});
  if(live<0){for(let i=list.length-1;i>=0;i--){if(list[i].hasActual){live=i;break}}}
  if(live<0)live=0;
+ 
+ const wkKey=CURRENT_ACCOUNT+'|'+String(x.date||'').slice(0,7);if(window.WEEK_PICK_KEY!==wkKey){window.WEEK_PICK_KEY=wkKey;WEEK_PICK=null}
  if(WEEK_PICK==null||WEEK_PICK>=list.length)WEEK_PICK=live;
+ 
+ const liveR=list[live]&&weekRangeEnd(list[live]),liveOpen=!(liveR&&day>=liveR.end);
  text('weeklyStripCap',`${x.monthName||'Month'} by week · width = weekly budget`);
 
  const total=list.reduce((s,w)=>s+(Number(w.planSpend)||0),0)||1;
@@ -14728,7 +14735,7 @@ function renderWeekly(rows){
      <span class="wx-seg-name">W${i+1}</span></button>`;
  }).join('');
  tabs.innerHTML=list.map((w,i)=>`<button type="button" role="tab" aria-selected="${i===WEEK_PICK}" class="wx-tab${i===WEEK_PICK?' on':''}" onclick="pickWeek(${i})">${esc(w.week||('Week '+(i+1)))}</button>`).join('');
- renderWeekDetail(list[WEEK_PICK],WEEK_PICK===live,x.monthName);
+ renderWeekDetail(list[WEEK_PICK],WEEK_PICK===live&&liveOpen,x.monthName);
  if(WK_LY)drawWeeklyLy(false);
  strip.classList.remove('wx-pour','go');
  if(!RENDER_QUIET&&motionOn()){strip.classList.add('wx-pour');wxSlideIn()}
