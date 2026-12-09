@@ -266,7 +266,7 @@ const R = {
     const who = await assertAccess(token);
     const clean = (Array.isArray(list) ? list : []).slice(0, 60).map(x => ({
       id: String(x && x.id || '').replace(/[^\w-]/g, '').slice(0, 40) || ('c' + Date.now().toString(36)),
-      acc: x && (x.acc === 'ar' || x.acc === 'tt') ? x.acc : 'usa', type: String(x && x.type || '').slice(0, 60), date: /^\d{4}-\d{2}-\d{2}$/.test(String(x && x.date)) ? x.date : '',
+      acc: x && ['ar', 'tt', 'ttar'].indexOf(x.acc) >= 0 ? x.acc : 'usa', type: String(x && x.type || '').slice(0, 60), date: /^\d{4}-\d{2}-\d{2}$/.test(String(x && x.date)) ? x.date : '',
       what: String(x && x.what || '').slice(0, 80), note: String(x && x.note || '').slice(0, 300), noteBy: x && x.noteBy === 'ak' ? 'ak' : 'me', by: String(x && x.by || who.email || '').slice(0, 120), at: +(x && x.at) || Date.now() })).filter(x => x.type && x.date);
     await fsSet('server/changes', { list: clean, at: Date.now() });
     return { list: clean };
@@ -516,10 +516,12 @@ const R = {
   async getPlanHistory([token, accountKey]) {
     await assertPerm(token, 'plans');
     // v832 TikTok: the finished months straight from the TikTok sheet (plan vs what happened)
-    if (String(accountKey || '').toLowerCase() === 'tt') {
+    const ttk = String(accountKey || '').toLowerCase();
+    if (ttk === 'tt' || ttk === 'ttar') {
       const me = await assertAccess(token);
       if (!(await require('./access').hasPlatform(me.email, 'tiktok')) && !isAdminEmail(me.email)) { const err = new Error('SEKNA_NO_PLATFORM'); err.access = true; throw err; }
-      return (await require('./tiktok').buildTikTokPlanHistory()).slice().sort((a, b) => String(b.month).localeCompare(String(a.month)));
+      const T = require('./tiktok'), TM = ttk === 'ttar' ? T.ar : T;
+      return (await TM.buildTikTokPlanHistory()).slice().sort((a, b) => String(b.month).localeCompare(String(a.month)));
     }
     const key = require('./dash').normalizeAccountKey_(accountKey);
     return (((await fsGet(DOC.plans(key))) || {}).items || []).slice().sort((a, b) => String(b.month).localeCompare(String(a.month)));

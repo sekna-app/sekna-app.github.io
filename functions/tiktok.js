@@ -4,8 +4,12 @@
 // Conversions and value are the CTA ones (the media plan targets are CTA). Money is in US dollars.
 const { sheetMeta, batchGet, a1, request, fsGet, fsUpdate } = require('./google');
 
-const TT_SHEET_ID = '1n-aHvbMFQalzmYn1vjHUDPYszF_B5-FVJIcPDY6PSUU';
-const TT_ACCOUNT = { key: 'tt', label: 'Human Appeal US', shortLabel: 'TikTok', dashboardTitle: 'TikTok · Human Appeal US' };
+// v834 the same code runs a second copy for TikTok · Human Appeal AR (its own sheet, money in pounds, its own caches);
+// a request with acc 'ar' goes to that copy.
+const IS_AR = !!global.__TT_AR;
+const TT_SHEET_ID = IS_AR ? '1IAX63OzDm4yFvG3O3eRCitwwfaVDE3MfNkwa7FV8jDA' : '1n-aHvbMFQalzmYn1vjHUDPYszF_B5-FVJIcPDY6PSUU';
+const TT_ACCOUNT = IS_AR ? { key: 'ttar', label: 'Human Appeal AR', shortLabel: 'TikTok AR', dashboardTitle: 'TikTok · Human Appeal AR' } : { key: 'tt', label: 'Human Appeal US', shortLabel: 'TikTok', dashboardTitle: 'TikTok · Human Appeal US' };
+const TT_CUR = IS_AR ? 'GBP' : 'USD';
 // The four campaign types in the order the app shows them (the sheet calls Reach "Awareness").
 const TT_TYPES = [['Partnership', 'Partnership'], ['Sales', 'Sales'], ['Catalog', 'Catalog'], ['Awareness', 'Reach']];
 const TT_CH = TT_TYPES.map(t => t[1]);
@@ -15,7 +19,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const HIJRI = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { timeZone: 'UTC', month: 'long', day: 'numeric' });
 
-const num = v => { const n = typeof v === 'number' ? v : parseFloat(String(v == null ? '' : v).replace(/[$,\s]/g, '')); return isFinite(n) ? n : 0; };
+const num = v => { const n = typeof v === 'number' ? v : parseFloat(String(v == null ? '' : v).replace(/[$£,\s]/g, '')); return isFinite(n) ? n : 0; };
 const div = (a, b) => (b ? a / b : null);
 const pad = n => String(n).padStart(2, '0');
 const chOf = cat => { const t = TT_TYPES.find(x => x[0].toLowerCase() === String(cat || '').trim().toLowerCase()); return t ? t[1] : null; };
@@ -218,7 +222,7 @@ async function buildTikTokData() {
   const topProjects = ((snap && snap.topics) || []).filter(t => t.spend >= 100).sort((a, b) => b.roas - a.roas).slice(0, 3)
     .map(t => ({ name: t.topic, roas: t.roas, spend: t.spend, conversions: t.conv, value: t.value }));
   return {
-    refreshSeconds: 60, platform: 'tiktok', baseCur: 'USD', planFound: plan.found,
+    refreshSeconds: 60, platform: 'tiktok', baseCur: TT_CUR, planFound: plan.found,
     account: TT_ACCOUNT, userEmail: '',
     source: { spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/' + TT_SHEET_ID + '/edit', month: tab.title, mediaPlan: planTab ? planTab.title : '' },
     latest: {
@@ -337,10 +341,18 @@ function ttAcct() {
   acctPending = buildTikTokAcct().then(v => { acctHeld = { at: Date.now(), v }; lastRead.acct = Date.now(); acctPending = null; return v; }, e => { acctPending = null; if (acctHeld) return acctHeld.v; throw e; });
   return acctPending;
 }
-const fn = onRequest({
+// v834 which account a request is for: acc 'ar' (in the JSON body or ?acc=ar on a picture) is TikTok · Human Appeal AR
+function accOf(req) {
+  if (req.query && req.query.acc === 'ar') return 'ar';
+  let b = req.body;
+  try { if (Buffer.isBuffer(b)) b = b.toString('utf8'); if (typeof b === 'string') b = JSON.parse(b || '{}'); if (!b && req.rawBody) b = JSON.parse(req.rawBody.toString('utf8') || '{}'); } catch (e) { b = null; }
+  return b && b.acc === 'ar' ? 'ar' : 'us';
+}
+const fn = IS_AR ? null : onRequest({
   region: 'europe-west2', serviceAccount: 'sekna-server@human-appeal-media-plan.iam.gserviceaccount.com',
   memory: '256MiB', cpu: 1, concurrency: 20, minInstances: 0, maxInstances: 3, timeoutSeconds: 60, invoker: 'public'
-}, async (req, res) => {
+}, (req, res) => (accOf(req) === 'ar' && AR ? AR.handle : handle)(req, res));
+async function handle(req, res) {
   const origin = req.get('origin') || '';
   if (ORIGINS.indexOf(origin) >= 0) {
     res.set('Access-Control-Allow-Origin', origin); res.set('Vary', 'Origin');
@@ -413,7 +425,7 @@ const fn = onRequest({
   } catch (e) {
     res.json({ ok: false, access: !!(e && (e.access || e.blocked)), error: String((e && e.message) || e).slice(0, 300) });
   }
-});
+}
 
 // The Hijri month of each month, named exactly as Google's sheet does (the app marks 'Ramadan' and 'Dhu Hijjah' by these names).
 /* ---------- Performance Snapshots: the Creatives, Topics & landing pages and Partners tabs, read by their headers ---------- */
@@ -530,7 +542,7 @@ async function buildTikTokAcct() {
   }
   const issues = tabs[2] ? tbl(vals[2], { found: ['found'], type: ['type'], ads: ['ad(s)', 'ads'], what: ['description'], by: ['created by'], owner: ['owner'], fixed: ['fixed'], fixedOn: ['fixed on'], made: ['ads created'] }).filter(o => o.type || o.what) : [];
   return {
-    account: { name: account.account || '', status: account.status || '', balance: num(account.balance), currency: account.currency || 'USD', opened: account.opened || '', checked: account['checked on'] || '' },
+    account: { name: account.account || '', status: account.status || '', balance: num(account.balance), currency: account.currency || TT_CUR, opened: account.opened || '', checked: account['checked on'] || '' },
     rejected: ads, note, checks, issues, at: Date.now()
   };
 }
@@ -597,7 +609,7 @@ async function buildTikTokPlanHistory() {
     if (!plan.spend) return;
     plan.roas = div(plan.value, plan.spend);
     const actual = { spend: m.spend, conversions: m.conversions, value: m.value, roas: div(m.value, m.spend) };
-    list.push({ account: 'tt', month: mk, hijriFrom: hijriOf(mk + '-01'), hijriTo: hijriOf(mk + '-' + pad(dim)), daysTotal: dim, daysLive: m.days || dim,
+    list.push({ account: TT_ACCOUNT.key, month: mk, hijriFrom: hijriOf(mk + '-01'), hijriTo: hijriOf(mk + '-' + pad(dim)), daysTotal: dim, daysLive: m.days || dim,
       plan, planToDate: plan, actual, auto: true,
       channels: TT_CH.map(c => { const a = m.channels[c] || { spend: 0, conversions: 0, value: 0 }; return { channel: c, planSpend: P.types[c].budget, spend: a.spend, planValue: P.types[c].value, value: a.value, conversions: a.conversions, roas: div(a.value, a.spend) }; }),
       savedAt: null });
@@ -605,4 +617,13 @@ async function buildTikTokPlanHistory() {
   phHeld = { at: Date.now(), list };
   return list;
 }
-module.exports = { buildTikTokPlanHistory, ttCamp, buildTikTokCamp, buildTikTokData, buildTikTokMonths, buildTikTokSnap, buildTikTokAcct, buildTikTokFeed, TT_CH, TT_SHEET_ID, fn };
+// v834 the AR copy: this same file compiled once more with the AR sheet (only from the first copy)
+let AR = null;
+if (!IS_AR) {
+  global.__TT_AR = true;
+  try { const Module = require('module'); const m = new Module(__filename + '#ar', module); m.filename = __filename; m.paths = Module._nodeModulePaths(__dirname);
+    m._compile(require('fs').readFileSync(__filename, 'utf8'), __filename); AR = m.exports; }
+  catch (e) { console.error('TikTok AR: ' + ((e && e.message) || e)); }
+  finally { global.__TT_AR = false; }
+}
+module.exports = { handle, ar: AR, TT_ACCOUNT, buildTikTokPlanHistory, ttCamp, buildTikTokCamp, buildTikTokData, buildTikTokMonths, buildTikTokSnap, buildTikTokAcct, buildTikTokFeed, TT_CH, TT_SHEET_ID, fn };
