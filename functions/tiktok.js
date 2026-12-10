@@ -6,9 +6,13 @@ const { sheetMeta, batchGet, a1, request, fsGet, fsUpdate } = require('./google'
 
 // v834 the same code runs a second copy for TikTok · Human Appeal AR (its own sheet, money in pounds, its own caches);
 // a request with acc 'ar' goes to that copy.
-const IS_AR = !!global.__TT_AR;
-const TT_SHEET_ID = IS_AR ? '1IAX63OzDm4yFvG3O3eRCitwwfaVDE3MfNkwa7FV8jDA' : '1n-aHvbMFQalzmYn1vjHUDPYszF_B5-FVJIcPDY6PSUU';
-const TT_ACCOUNT = IS_AR ? { key: 'ttar', label: 'Human Appeal AR', shortLabel: 'TikTok AR', dashboardTitle: 'TikTok · Human Appeal AR' } : { key: 'tt', label: 'Human Appeal US', shortLabel: 'TikTok', dashboardTitle: 'TikTok · Human Appeal US' };
+// v835 and a third copy for Snapchat Ads · Human Appeal US (its tracker sheet has the same tabs and columns); acc 'sc'.
+const MODE = global.__TT_MODE || 'us', IS_AR = MODE === 'ar', IS_SC = MODE === 'sc';
+const TT_PLAT = IS_SC ? 'snapchat' : 'tiktok';
+const TT_SHEET_ID = IS_AR ? '1IAX63OzDm4yFvG3O3eRCitwwfaVDE3MfNkwa7FV8jDA' : IS_SC ? '1gysrCN22tykHxQ_9_u7YeyX4RsJmguHMePffzuZ8htE' : '1n-aHvbMFQalzmYn1vjHUDPYszF_B5-FVJIcPDY6PSUU';
+const TT_ACCOUNT = IS_AR ? { key: 'ttar', label: 'Human Appeal AR', shortLabel: 'TikTok AR', dashboardTitle: 'TikTok · Human Appeal AR' }
+  : IS_SC ? { key: 'sc', label: 'Human Appeal US', shortLabel: 'Snapchat', dashboardTitle: 'Snapchat · Human Appeal US' }
+  : { key: 'tt', label: 'Human Appeal US', shortLabel: 'TikTok', dashboardTitle: 'TikTok · Human Appeal US' };
 const TT_CUR = IS_AR ? 'GBP' : 'USD';
 // The four campaign types in the order the app shows them (the sheet calls Reach "Awareness").
 const TT_TYPES = [['Partnership', 'Partnership'], ['Sales', 'Sales'], ['Catalog', 'Catalog'], ['Awareness', 'Reach']];
@@ -343,15 +347,15 @@ function ttAcct() {
 }
 // v834 which account a request is for: acc 'ar' (in the JSON body or ?acc=ar on a picture) is TikTok · Human Appeal AR
 function accOf(req) {
-  if (req.query && req.query.acc === 'ar') return 'ar';
+  if (req.query && (req.query.acc === 'ar' || req.query.acc === 'sc')) return req.query.acc;
   let b = req.body;
   try { if (Buffer.isBuffer(b)) b = b.toString('utf8'); if (typeof b === 'string') b = JSON.parse(b || '{}'); if (!b && req.rawBody) b = JSON.parse(req.rawBody.toString('utf8') || '{}'); } catch (e) { b = null; }
-  return b && b.acc === 'ar' ? 'ar' : 'us';
+  return b && (b.acc === 'ar' || b.acc === 'sc') ? b.acc : 'us';
 }
-const fn = IS_AR ? null : onRequest({
+const fn = MODE !== 'us' ? null : onRequest({
   region: 'europe-west2', serviceAccount: 'sekna-server@human-appeal-media-plan.iam.gserviceaccount.com',
   memory: '256MiB', cpu: 1, concurrency: 20, minInstances: 0, maxInstances: 3, timeoutSeconds: 60, invoker: 'public'
-}, (req, res) => (accOf(req) === 'ar' && AR ? AR.handle : handle)(req, res));
+}, (req, res) => { const k = accOf(req); return (k === 'ar' && AR ? AR.handle : k === 'sc' && SC ? SC.handle : handle)(req, res); });
 async function handle(req, res) {
   const origin = req.get('origin') || '';
   if (ORIGINS.indexOf(origin) >= 0) {
@@ -401,7 +405,7 @@ async function handle(req, res) {
       const doc = await fsUpdate(TT_PEOPLE, d => { d = d || {}; d.map = d.map || {}; if (!nm2 && !email) delete d.map[key]; else d.map[key] = { name: nm2, email, at: Date.now() }; return d; });
       res.json({ ok: true, result: (doc && doc.map) || {} }); return;
     }
-    await assertPlatform(body.token, 'tiktok');
+    await assertPlatform(body.token, TT_PLAT);
     // v755 TikTok's read times (admins)
     if (route === '/readGet' || route === '/readSet') {
       await assertAdmin(body.token);
@@ -617,13 +621,13 @@ async function buildTikTokPlanHistory() {
   phHeld = { at: Date.now(), list };
   return list;
 }
-// v834 the AR copy: this same file compiled once more with the AR sheet (only from the first copy)
-let AR = null;
-if (!IS_AR) {
-  global.__TT_AR = true;
-  try { const Module = require('module'); const m = new Module(__filename + '#ar', module); m.filename = __filename; m.paths = Module._nodeModulePaths(__dirname);
-    m._compile(require('fs').readFileSync(__filename, 'utf8'), __filename); AR = m.exports; }
-  catch (e) { console.error('TikTok AR: ' + ((e && e.message) || e)); }
-  finally { global.__TT_AR = false; }
+// v834/v835 the AR and Snapchat copies: this same file compiled once more for each (only from the first copy)
+function copyFor(mode) {
+  global.__TT_MODE = mode;
+  try { const Module = require('module'); const m = new Module(__filename + '#' + mode, module); m.filename = __filename; m.paths = Module._nodeModulePaths(__dirname);
+    m._compile(require('fs').readFileSync(__filename, 'utf8'), __filename); return m.exports; }
+  catch (e) { console.error('TikTok copy ' + mode + ': ' + ((e && e.message) || e)); return null; }
+  finally { global.__TT_MODE = ''; }
 }
-module.exports = { handle, ar: AR, TT_ACCOUNT, buildTikTokPlanHistory, ttCamp, buildTikTokCamp, buildTikTokData, buildTikTokMonths, buildTikTokSnap, buildTikTokAcct, buildTikTokFeed, TT_CH, TT_SHEET_ID, fn };
+const AR = MODE === 'us' ? copyFor('ar') : null, SC = MODE === 'us' ? copyFor('sc') : null;
+module.exports = { handle, ar: AR, sc: SC, TT_ACCOUNT, buildTikTokPlanHistory, ttCamp, buildTikTokCamp, buildTikTokData, buildTikTokMonths, buildTikTokSnap, buildTikTokAcct, buildTikTokFeed, TT_CH, TT_SHEET_ID, fn };

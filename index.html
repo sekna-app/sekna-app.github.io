@@ -4852,6 +4852,7 @@ window.addEventListener('load',function(){
     .acx:not(.shut){background:radial-gradient(120% 140% at 0% 0%,rgba(110,150,255,.45),rgba(61,107,255,.15) 60%),rgba(20,36,94,.4)!important;border:1px solid rgba(160,185,255,.35);box-shadow:0 8px 24px rgba(5,10,40,.25);color:#fff;padding:6px}
     .acx:not(.shut) .acx-tabs{border:0;gap:8px;padding:4px 4px 8px;align-items:center;margin:0}
     .acx:not(.shut) .acx-tabs button{padding:5px 10px 5px 5px;border-radius:99px;border:1px solid rgba(255,255,255,.18);color:#c9d3f5;font-size:12px}
+    .acx:not(.shut) .acx-tabs:has(button:nth-of-type(4)) button:not(.on):not(.acx-up){font-size:0;gap:0;padding:5px} /* v835 three platforms: the others show their logo only */
     .acx:not(.shut) .acx-tabs button.on{background:#fff;color:#141b33;border-color:#fff}.acx:not(.shut) .acx-tabs button.on:after{display:none}
     .acx:not(.shut) .acx-tabs .acx-up{border:0!important;padding:0!important;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;margin:0 0 0 auto}
     .acx:not(.shut) .acx-r{border:1px solid transparent;padding:9px 8px}.acx:not(.shut) .acx-r.on{background:rgba(226,184,116,.12);border-color:#e2b874;box-shadow:none}
@@ -13317,10 +13318,10 @@ function acxSt(k){if(typeof stxCount!=='function'||typeof openStories!=='functio
  let sn=false;try{const c=stxCount(a);sn=!!(c&&storeGet(stxSeenKey(a,c.date))==='1')}catch(e){}
  return ` acx-st ${sn?'stx-seen':'stx-on'}" role="button" aria-label="Stories" onclick="event.stopPropagation();event.preventDefault();openStories('${a}')`}
 function acxDraw(){const el=document.getElementById('acx');if(!el)return;const pl=myPlats()||(ACX_APP==='t'?['google','tiktok']:['google','tiktok']);
- const tabs=[['google','Google','icons/alexandra/logo-google.png?v=3',2],['tiktok','TikTok','icons/alexandra/logo-tiktok.png?v=3',1]].filter(t=>pl.indexOf(t[0])>=0);
+ const tabs=[['google','Google','icons/alexandra/logo-google.png?v=3',2],['tiktok','TikTok','icons/alexandra/logo-tiktok.png?v=3',1],['snapchat','Snapchat','icons/alexandra/logo-snapchat.png?v=3',1]].filter(t=>pl.indexOf(t[0])>=0); 
  if(!tabs.length){el.innerHTML='';return}if(!tabs.some(t=>t[0]===ACX_TAB))ACX_TAB=tabs[0][0];
  const logo=(document.querySelector('img[data-client-logo][src]')||{}).src||'';
- const rows=ACX_TAB==='google'?[['usa','Human Appeal US','Google Ads · USD'],['ar','Human Appeal AR','Google Ads · GBP']]:[['tt','Human Appeal US','TikTok Ads · USD'],['ttar','Human Appeal AR','TikTok Ads · GBP']];
+ const rows=ACX_TAB==='google'?[['usa','Human Appeal US','Google Ads · USD'],['ar','Human Appeal AR','Google Ads · GBP']]:ACX_TAB==='snapchat'?[['sc','Human Appeal US','Snapchat Ads · USD']]:[['tt','Human Appeal US','TikTok Ads · USD'],['ttar','Human Appeal AR','TikTok Ads · GBP']];
  const cur=CURRENT_ACCOUNT;
  
  if(!ACX_OPEN){const nm=(CURRENT_ACCOUNT==='ar'||CURRENT_ACCOUNT==='ttar')?'Human Appeal AR':'Human Appeal US',pf=ACX_APP==='t'?'TikTok Ads':'Google Ads';
@@ -13330,9 +13331,9 @@ function acxDraw(){const el=document.getElementById('acx');if(!el)return;const p
   rows.map(([k,n,sub])=>`<button type="button" class="acx-r${k===cur?' on':''}" onclick="acxPick('${k}')"><span class="lg${acxSt(k)}">${logo?`<img src="${logo}" alt="">`:''}</span><span><b>${n}</b><small>${sub}</small></span>${k===cur?'<em class="acx-now">NOW</em>':''}</button>`).join('')}
 function acxPick(k){
  
- const ttGo=x=>{try{localStorage.setItem('hm_tt_acc',x==='ttar'?'ar':'us')}catch(e){}};
- if(ACX_APP==='t'){if(k===CURRENT_ACCOUNT){closeSidebar();return}if(k==='tt'||k==='ttar'){ttGo(k);location.reload();return}ttGoGoogle(k);return}
- if(k==='tt'||k==='ttar'){ttGo(k);location.href='/tiktok/';return}
+ const ttGo=x=>{try{localStorage.setItem('hm_tt_acc',x==='ttar'?'ar':x==='sc'?'sc':'us')}catch(e){}};
+ if(ACX_APP==='t'){if(k===CURRENT_ACCOUNT){closeSidebar();return}if(k==='tt'||k==='ttar'||k==='sc'){ttGo(k);location.reload();return}ttGoGoogle(k);return}
+ if(k==='tt'||k==='ttar'||k==='sc'){ttGo(k);location.href='/tiktok/';return}
  if(k===CURRENT_ACCOUNT){closeSidebar();return}pickAccount(k);setTimeout(acxDraw,60)}
 function platGate(){const pl=myPlats();if(!pl)return;const mine=ACX_APP==='t'?'tiktok':'google',other=ACX_APP==='t'?'google':'tiktok';
  if(pl.indexOf(mine)>=0){acxDraw();return}
@@ -18714,7 +18715,7 @@ function adminEditMember(email){ADMIN_EDIT=ADMIN_EDIT===email?'':email;if(ADMIN_
 
 
 let ADMIN_MTAB='pos';
-const PF_DATA=['google','tiktok'];
+const PF_DATA=['google','tiktok','snapchat'];
 function memData(m){const pr=Array.isArray(m.plats)?m.plats:null;if(Array.isArray(m.data))return m.data.filter(k=>!pr||pr.indexOf(k)>=0);return pr?pr.filter(k=>PF_DATA.indexOf(k)>=0):['google']}
 function memberEditor(p){
  const m=memberOf(p.email),cur=m.role||'',e=esc(p.email),pr=m.plats||[],dt=memData(m);

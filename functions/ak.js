@@ -77,7 +77,9 @@ async function count(f) { const m = month(); await fsUpdate(USE, d => { d = d ||
 const UU = 'server/ak-users-usage', NOTES = 'server/ak-notes', ALOG = 'server/ak-log';
 // v663 the TikTok page's Alexandra (plat: 'tiktok') keeps her own notes, log and memory and knows only TikTok; Google's are untouched.
 const TTS = b => (b && b.plat === 'tiktok' ? '-tt' : '');
-const TT_RULES = '# TikTok mode\nThis chat is on the TikTok page of HEMERA (TikTok Ads · Human Appeal US, in US dollars). Everything you know here is TikTok: the numbers below are TikTok only. Conversions and value are CTA (click-through) ones, which is what the team works with on TikTok, and ROAS is CTA value ÷ spend. The campaign types are Partnership, Sales, Catalog and Reach (Reach is called Awareness in the sheet). You know nothing about Google Ads on this page: never mention Google Ads numbers, Search, PMax or other Google types; if the person asks about Google, tell them to open the Google page of HEMERA and ask you there.';
+const TT_RULES0 = '# TikTok mode\nThis chat is on the TikTok page of HEMERA (TikTok Ads · Human Appeal US, in US dollars). Everything you know here is TikTok: the numbers below are TikTok only. Conversions and value are CTA (click-through) ones, which is what the team works with on TikTok, and ROAS is CTA value ÷ spend. The campaign types are Partnership, Sales, Catalog and Reach (Reach is called Awareness in the sheet). You know nothing about Google Ads on this page: never mention Google Ads numbers, Search, PMax or other Google types; if the person asks about Google, tell them to open the Google page of HEMERA and ask you there.';
+// v834/v835 the TikTok rules for the open account: TikTok AR (pounds) or Snapchat Ads US use the same engine
+function ttRules(b) { const acc = b && b.acc; return acc === 'sc' ? TT_RULES0.replace(/TikTok/g, 'Snapchat') : acc === 'ar' ? TT_RULES0.replace('Human Appeal US, in US dollars', 'Human Appeal AR, in British pounds') : TT_RULES0; }
 const LIM_DEF = { msgWeek: 500, callWeek: 60 }; // v768 messages per week (like calls), call minutes per week; weeks start Thursday
 const ekey = e => String(e || '').toLowerCase().replace(/\./g, ',');
 const dayKey = () => new Date(Date.now() + 4 * 36e5).toISOString().slice(0, 10); // Muscat day
@@ -257,7 +259,7 @@ async function ask(req, res, b, who, opts) {
     q += '\n\n[HEMERA: the live dashboard numbers are in your instructions under "Dashboard numbers". If this is about performance, answer from them and end with [[CARDS]] and the JSON cards. If the answer has no numbers, do not write [[CARDS]] at all.]';
   }
   const tt = TTS(b), mem = await memGet(email, tt);
-  const sys = (tt ? TT_RULES + '\n\n' : '') + (ctx ? '# HEMERA mode\n' + HM_NUM_RULES + '\n\n' : '') + p.base + '\n\n' + SMART_RULES + '\n\n' + CHAT_STYLE + memText(mem) + (ctx ? '\n\n## Dashboard numbers (HEMERA' + (tt ? ' · TikTok' : '') + ')\n' + ctx : '') + (tt ? '' : '\n\n=== DATA ===\n' + (p.data || ''));
+  const sys = (tt ? ttRules(b) + '\n\n' : '') + (ctx ? '# HEMERA mode\n' + HM_NUM_RULES + '\n\n' : '') + p.base + '\n\n' + SMART_RULES + '\n\n' + CHAT_STYLE + memText(mem) + (ctx ? '\n\n## Dashboard numbers (HEMERA' + (tt ? (b && b.acc === 'sc' ? ' · Snapchat' : ' · TikTok') : '') + ')\n' + ctx : '') + (tt ? '' : '\n\n=== DATA ===\n' + (p.data || ''));
   const deep = DEEP_RE.test(q0) || q0.length > 220;
   const payload = { tools: Date.now() < searchOffUntil ? undefined : [{ google_search: {} }, { url_context: {} }], system_instruction: { parts: [{ text: sys }] }, contents: hist.concat([{ role: 'user', parts: (img ? [{ inline_data: { mime_type: img.mime, data: img.data } }] : []).concat([{ text: q }]) }]),
     // v604 faster written answers: a short think for short questions, a capped one otherwise (the photo keeps the script's setting)
@@ -479,7 +481,7 @@ async function live(b, who) {
   const c = await conf();
   const ctx = String(b.ctx || '').slice(0, 40000);
   const tt = TTS(b), vmem = memText(await memGet(email, tt));
-  const sys = ((tt ? TT_RULES + '\n\n' : '') + VOICE_RULES + vmem + '\n\n' + p.base + (ctx ? '\n\n## Dashboard numbers (HEMERA' + (tt ? ' · TikTok' : '') + ')\n' + ctx : '') + (tt ? '' : '\n\n=== DATA ===\n' + (p.data || ''))).slice(0, 160000);
+  const sys = ((tt ? ttRules(b) + '\n\n' : '') + VOICE_RULES + vmem + '\n\n' + p.base + (ctx ? '\n\n## Dashboard numbers (HEMERA' + (tt ? ' · TikTok' : '') + ')\n' + ctx : '') + (tt ? '' : '\n\n=== DATA ===\n' + (p.data || ''))).slice(0, 160000);
   return { ok: true, token: j.name, model, voice: c.voice || 'Leda', sys };
 }
 

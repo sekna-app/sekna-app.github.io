@@ -155,7 +155,7 @@ async function assertAdmin(token) { return assertPerm(token, 'admin'); }
 async function hasPlatform(email, plat) { return ((await permsFor(email)).plats || []).indexOf(plat) >= 0; }
 async function assertPlatform(token, plat) {
   const a = await assertAccess(token);
-  if (!(await hasPlatform(a.email, plat))) { const err = new Error('SEKNA_NO_PLATFORM: ' + (plat === 'tiktok' ? 'TikTok Ads' : 'Google Ads') + ' is not on your profile. Ask the HEMERA admin to add it.'); err.platform = plat; throw err; }
+  if (!(await hasPlatform(a.email, plat))) { const err = new Error('SEKNA_NO_PLATFORM: ' + (plat === 'tiktok' ? 'TikTok Ads' : plat === 'snapchat' ? 'Snapchat Ads' : 'Google Ads') + ' is not on your profile. Ask the HEMERA admin to add it.'); err.platform = plat; throw err; }
   return a;
 }
 /** Media Plan Lab, reading only: people given the Lab, or given it as View only. */
