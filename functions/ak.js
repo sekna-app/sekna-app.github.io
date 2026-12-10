@@ -76,7 +76,8 @@ async function count(f) { const m = month(); await fsUpdate(USE, d => { d = d ||
 // v651 usage per person, limits, Alexandra's notes and her log
 const UU = 'server/ak-users-usage', NOTES = 'server/ak-notes', ALOG = 'server/ak-log';
 // v663 the TikTok page's Alexandra (plat: 'tiktok') keeps her own notes, log and memory and knows only TikTok; Google's are untouched.
-const TTS = b => (b && b.plat === 'tiktok' ? '-tt' : '');
+// v836 each TikTok / Snapchat account keeps its own notes, log and memory (US keeps '-tt' as before)
+const TTS = b => (b && b.plat === 'tiktok' ? (b.acc === 'ar' ? '-ttar' : b.acc === 'sc' ? '-sc' : '-tt') : '');
 const TT_RULES0 = '# TikTok mode\nThis chat is on the TikTok page of HEMERA (TikTok Ads · Human Appeal US, in US dollars). Everything you know here is TikTok: the numbers below are TikTok only. Conversions and value are CTA (click-through) ones, which is what the team works with on TikTok, and ROAS is CTA value ÷ spend. The campaign types are Partnership, Sales, Catalog and Reach (Reach is called Awareness in the sheet). You know nothing about Google Ads on this page: never mention Google Ads numbers, Search, PMax or other Google types; if the person asks about Google, tell them to open the Google page of HEMERA and ask you there.';
 // v834/v835 the TikTok rules for the open account: TikTok AR (pounds) or Snapchat Ads US use the same engine
 function ttRules(b) { const acc = b && b.acc; return acc === 'sc' ? TT_RULES0.replace(/TikTok/g, 'Snapchat') : acc === 'ar' ? TT_RULES0.replace('Human Appeal US, in US dollars', 'Human Appeal AR, in British pounds') : TT_RULES0; }
@@ -481,7 +482,7 @@ async function live(b, who) {
   const c = await conf();
   const ctx = String(b.ctx || '').slice(0, 40000);
   const tt = TTS(b), vmem = memText(await memGet(email, tt));
-  const sys = ((tt ? ttRules(b) + '\n\n' : '') + VOICE_RULES + vmem + '\n\n' + p.base + (ctx ? '\n\n## Dashboard numbers (HEMERA' + (tt ? ' · TikTok' : '') + ')\n' + ctx : '') + (tt ? '' : '\n\n=== DATA ===\n' + (p.data || ''))).slice(0, 160000);
+  const sys = ((tt ? ttRules(b) + '\n\n' : '') + VOICE_RULES + vmem + '\n\n' + p.base + (ctx ? '\n\n## Dashboard numbers (HEMERA' + (tt ? (b && b.acc === 'sc' ? ' · Snapchat' : ' · TikTok') : '') + ')\n' + ctx : '') + (tt ? '' : '\n\n=== DATA ===\n' + (p.data || ''))).slice(0, 160000);
   return { ok: true, token: j.name, model, voice: c.voice || 'Leda', sys };
 }
 

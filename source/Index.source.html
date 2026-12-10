@@ -15273,18 +15273,18 @@ function nfShort(ms){
 function nfFilter(f){NF.filter=f;NF.all=false;nfRender()}
 // v761 the owner's pick "Drop-down": every account's notifications still come in; one menu picks which platform to look at
 // v771 the menu picks the platform only; AR and US are chips next to All
-const NF_PL=[['all','All platforms','all'],['google','Google','g'],['tiktok','TikTok','t']];
-function nfPlOf(x){const a=nfAcc(x);return a==='tt'?'tiktok':a?'google':''}
+const NF_PL=[['all','All platforms','all'],['google','Google','g'],['tiktok','TikTok','t'],['snapchat','Snapchat','s']]; // v836 Snapchat
+function nfPlOf(x){const a=nfAcc(x);return a==='tt'||a==='ttar'?'tiktok':a==='sc'?'snapchat':a?'google':''}
 function nfAccSet(k){NF.acc=NF.acc===k?'all':k;NF.all=false;nfRender()}
-function nfAcc(x){const t=String(x.title||'');if(x.type==='tiktok'||x.account==='tt'||/^TikTok\b/i.test(t))return 'tt';if(x.account==='ar')return 'ar';if(x.account==='usa'||x.account==='us')return 'usa';return ''}
-function nfPl(){if(NF.pl==null){try{NF.pl=localStorage.getItem('sekna_nf_pl')||'all'}catch(e){NF.pl='all'}}if(!['all','google','tiktok'].includes(NF.pl))NF.pl='all';return NF.pl}
+function nfAcc(x){const t=String(x.title||'');if(x.account==='sc'||/^Snapchat\b/i.test(t))return 'sc';if(x.account==='ttar')return 'ttar';if(x.type==='tiktok'||x.account==='tt'||/^TikTok\b/i.test(t))return 'tt';if(x.account==='ar')return 'ar';if(x.account==='usa'||x.account==='us')return 'usa';return ''}
+function nfPl(){if(NF.pl==null){try{NF.pl=localStorage.getItem('sekna_nf_pl')||'all'}catch(e){NF.pl='all'}}if(!['all','google','tiktok','snapchat'].includes(NF.pl))NF.pl='all';return NF.pl}
 function nfPlSet(k){NF.pl=k;NF.dd=false;NF.all=false;try{localStorage.setItem('sekna_nf_pl',k)}catch(e){}nfRender()}
-function nfPlLogo(k){return k==='all'?'<span class="nf-pl all"></span>':`<img class="nf-pl" src="icons/alexandra/logo-${k==='tiktok'?'tiktok':'google'}.png?v=3" alt="">`}
+function nfPlLogo(k){return k==='all'?'<span class="nf-pl all"></span>':`<img class="nf-pl" src="icons/alexandra/logo-${k==='tiktok'?'tiktok':k==='snapchat'?'snapchat':'google'}.png?v=3" alt="">`}
 function nfRender(){
  const body=document.getElementById('nfBody');if(!body||!document.getElementById('notifsOverlay').classList.contains('open'))return;
  if(NF.list===null){body.innerHTML=NF.err?`<div class="nf-empty"><b>⚠️</b>${esc(NF.err)}</div>`:'<div class="dx-empty"><span class="lab-spin dark"></span>Loading…</div>';return}
  if(!NF.list.length){body.innerHTML='<div class="nf-empty"><b>🔔</b>No notifications yet.</div>';return}
- const f=NF.filter||'all', seen=+(NF.openSeen||0), pl=nfPl(), ac=NF.acc||'all', onPl=x=>(pl==='all'||nfPlOf(x)===pl)&&(ac==='all'||(ac==='ar'?nfAcc(x)==='ar':['usa','tt'].includes(nfAcc(x))));
+ const f=NF.filter||'all', seen=+(NF.openSeen||0), pl=nfPl(), ac=NF.acc||'all', onPl=x=>(pl==='all'||nfPlOf(x)===pl)&&(ac==='all'||(ac==='ar'?['ar','ttar'].includes(nfAcc(x)):['usa','tt','sc'].includes(nfAcc(x))));
  const dd=`<div class="nf-dd"><button type="button" class="nf-ddb" aria-expanded="${!!NF.dd}" onclick="NF.dd=!NF.dd;nfRender()"><span class="nf-stk">${pl==='all'?nfPlLogo('google')+nfPlLogo('tiktok'):nfPlLogo(pl)}</span><b>${(NF_PL.find(x=>x[0]===pl)||NF_PL[0])[1]}</b>${(()=>{const L=NF.list.filter(onPl),nw=L.filter(x=>x.at>seen).length;return `<span class="nf-cnt">${nw?`<span class="nf-new"><i></i>${nw} new</span>`:''}<em class="nf-tot">${L.length}</em><s>▾</s></span>`})()}</button>${NF.dd?`<div class="nf-ddm">${NF_PL.map(([k,l])=>`<button type="button" class="${pl===k?'on':''}" onclick="nfPlSet('${k}')">${nfPlLogo(k)}<b>${l}</b><i>${NF.list.filter(x=>k==='all'||nfPlOf(x)===k).length}</i></button>`).join('')}</div>`:''}</div>`;
  const has=g=>g==='all'||NF.list.some(x=>onPl(x)&&(NF_GROUP[x.type]||'data')===g);
  const chips=`<div class="nf-fs">${NF_FILTERS.filter(([k])=>has(k)).map(([k,l])=>`<button type="button" class="${k==='all'?'nf-ac':'nf-ty'}${(k==='all'?f==='all'&&ac==='all':f===k)?' on':''}" onclick="${k==='all'?"NF.acc='all';":''}nfFilter('${k}')">${l}</button>`+(k==='all'?[['ar','AR'],['usa','US']].map(([a,t])=>`<button type="button" class="nf-ac${ac===a?' on':''}" onclick="nfAccSet('${a}')">${t}</button>`).join('')+'<span class="nf-sep"></span>':'')).join('')}</div>`;
@@ -15301,6 +15301,8 @@ function nfRender(){
 function openNotifs(){
  closeSidebar();if(!canDo('notifs'))return;
  const o=document.getElementById('notifsOverlay');if(!o)return;
+ // v836 opens on the platform and account you are on (Google US, Google AR, TikTok US / AR, Snapchat)
+ if(!o.classList.contains('open')){NF.pl='google';NF.acc=(CURRENT_ACCOUNT==='ar'?'ar':'usa');NF.filter='all';NF.dd=false;NF.all=false}
  // inside the page area like Team Tasks: one page at a time, and the bell closes it again
  if(o.classList.contains('open')){closeNotifs();return}
  {const t=document.getElementById('tasksOverlay');if(t&&t.classList.contains('open')){if(TK.form)tkSheetClose();closeTasks()}}
@@ -21522,13 +21524,15 @@ function drawPlanHistory(){
  const body=document.getElementById('phBody');if(!body||CURRENT_TAB!=='plans')return;
  if(PH.list===null){body.innerHTML='<div class="dx-empty"><span class="lab-spin dark"></span>Loading Plan History…</div>';return}
  const tabs=`<div class="phr-tabs"><button type="button" class="${PH.view!=='rp'?'on':''}" onclick="phView('st')">Statements</button><button type="button" class="${PH.view==='rp'?'on':''}" onclick="phView('rp')">Reports${phNewRp()?` <i>${phNewRp()}</i>`:''}</button></div>`;
+ // v836 no Statements / Reports tabs: each month's PDF is inside its details
+ PH.view='st';const tabsOff='';
  if(PH.view==='rp'){body.innerHTML=tabs+(PH.lib&&PH.lib.length?`<div class="phr-list">${PH.lib.map(r=>phPdf(r,1)).join('')}</div>`:`<div class="phx-empty"><span>📄</span><b>No reports yet</b><small>Each month's PDF is kept here once it is sent to the team.</small></div>`);return}
- if(!PH.list.length){body.innerHTML=tabs+`<div class="phx-empty"><span>🏛️</span><b>Nothing saved yet</b>${PH.msg?`<small>⚠️ ${esc(PH.msg)}</small>`:''}</div>`;return}
+ if(!PH.list.length){body.innerHTML=tabsOff+`<div class="phx-empty"><span>🏛️</span><b>Nothing saved yet</b>${PH.msg?`<small>⚠️ ${esc(PH.msg)}</small>`:''}</div>`;return}
  // v170: each saved month as a statement (header, a bar on every line, the achievement in a box).
  const accName=String((accountMeta(DASH_DATA||{}).label)||'').toUpperCase();
  const tone=(r,spend)=>r==null?'':spend?(Math.abs(r-1)<=.05?'ok':Math.abs(r-1)<=.15?'wt':'bd'):(r>=.95?'ok':r>=.8?'wt':'bd');
  const libOf=k=>(PH.lib||[]).find(r=>r.month===k);
- body.innerHTML=tabs+`<div class="phx-list">${PH.list.map(s=>{
+ body.innerHTML=tabsOff+`<div class="phx-list">${PH.list.map(s=>{
    const {p,all}=phAcc(s), a=s.actual, open=PH.open===s.month, mon=s.month.slice(0,4)+'-'+s.month.slice(5,7);
    const line=(l,av,pv,f,spend)=>{const r=pv?av/pv:null;return `<div class="phs-li"><div class="phs-t"><span>${l}</span><b>${f(av)}</b></div><div class="phs-q">Plan <span class="ph-full">${f(pv)}</span><span class="ph-short">${f===money||String(f(pv)).match(/^[^0-9-]?[\d,]{6,}/)?mpK(pv):f(pv)}</span><i><u style="width:${r!=null?Math.min(100,r*100).toFixed(1):0}%"></u></i><em class="${tone(r,spend)}">${r!=null?mpPct(r):'—'}</em></div></div>`};
    const roasR=p.roas?a.roas/p.roas:null;
@@ -21678,7 +21682,7 @@ function salTest(b,kind,key){if(b.dataset.busy)return;b.dataset.busy=1;const t=b
 const SPL_DAYS={ramadan:'All of Ramadan (from the 21st: Last 10 nights)',last10:'21–30 Ramadan',eidfitr:'1–3 Shawwal',dhulhijjah:'1–8 Dhul Hijjah',arafah:'9 Dhul Hijjah',eidadha:'10–13 Dhul Hijjah',ashura:'9–10 Muharram',thanksgiving:'Thanksgiving day',givingtuesday:'Giving Tuesday',yearend:'26–31 December',tax:'All of December, except Giving Tuesday and 26–31 (Year-end)'};
 const SPL_TXT={ramadan:'RAMADAN MUBARAK',last10:'THE LAST 10 NIGHTS',eidfitr:'EID MUBARAK',dhulhijjah:'THE BEST 10 DAYS',arafah:'THE DAY OF ARAFAH',eidadha:'EID AL-ADHA MUBARAK',ashura:'ASHURA',thanksgiving:'HAPPY THANKSGIVING',givingtuesday:'GIVING TUESDAY',yearend:'YEAR-END GIVING',tax:'TAX SEASON'};
 /* full-size preview of a season's loading screen, as a phone or a desktop */
-function salSplashSet(k,off){const cur=Object.assign({},(APP_PREFS||{}).splashOff||{});if(off)cur[k]=true;else delete cur[k];
+function salSplashSet(k,off){const cur=Object.assign({},(APP_PREFS||{}).splashOff||{});if(off)cur[k]=true;else delete cur[k];setTimeout(()=>{try{scardHome()}catch(e){}},0);
  APP_PREFS=Object.assign({},APP_PREFS||{},{splashOff:cur});storeSet('sekna_app_prefs',JSON.stringify(APP_PREFS));if(ADMIN_LAST)renderAdmin(ADMIN_LAST);
  serverCall('appPrefsSet',getAccessToken(),{splashOff:cur}).then(p=>{if(p&&p.cur){APP_PREFS=p;storeSet('sekna_app_prefs',JSON.stringify(p))}showSettingsToast((SAL_NAMES[k]||k)+' loading screen '+(off?'off':'on')+' for everyone')}).catch(e=>showSettingsToast(errorText(e)))}
 function salSplash(k){
@@ -21741,7 +21745,9 @@ function dxlToggle(){const n=Date.now();if(n-(DXL.last||0)<300)return;DXL.last=n
 document.addEventListener('dblclick',e=>{if(e.target.closest&&e.target.closest('#overviewPanel .grid.kpis .k4card'))dxlToggle()});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#overviewPanel .grid.kpis .k4card');if(!t||e.pointerType==='mouse')return;const n=Date.now();if(n-DXL.tap<350){DXL.tap=0;dxlToggle()}else DXL.tap=n});
 function scardHome(){const g=document.querySelector('#overviewPanel>.grid.kpis');if(!g)return;let el=document.getElementById('scdHome');
- const t=(()=>{try{return scardToday()}catch(e){return null}})();
+ let t=(()=>{try{return scardToday()}catch(e){return null}})();
+ // v836 a season switched Off in Admin › Tools hides its daily card too (not only its loading screen)
+ if(t&&((APP_PREFS||{}).splashOff||{})[t.k])t=null;
  if(!t){if(el)el.remove();return}
  const html=scardHtml(t.k,t.sub,t.p,0,window.innerWidth<1100);if(el&&el.dataset.v===html)return;
  if(!el){el=document.createElement('div');el.id='scdHome'}
