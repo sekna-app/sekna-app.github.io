@@ -11248,7 +11248,7 @@ body.dark-mode .mrp-ph{background:#151a22;border-color:#2a313c;color:#9db7ff}
 #overviewPanel:has(>#scdHome.scd-desk)>.grid.kpis{grid-row:2!important}#overviewPanel:has(>#scdHome.scd-desk)>.quick-metrics-strip:not(.st-qm){grid-row:3!important}
 #overviewPanel:has(>#scdHome.scd-desk)>.yoy,#overviewPanel:has(>#scdHome.scd-desk)>.top-projects{grid-row:4!important}
 #overviewPanel .grid.kpis.dxl-on .k4card{box-shadow:0 0 0 2px #e2b874,0 10px 24px rgba(20,40,110,.18)!important}
-.dxl-n{font-variant-numeric:tabular-nums;white-space:nowrap;display:inline-flex;align-items:center;gap:.18em}.dxl-ic{font-style:normal;font-size:.5em;line-height:1;opacity:.9}
+.dxl-n{font-variant-numeric:tabular-nums;white-space:nowrap;display:inline-flex;align-items:center;gap:.18em}.dxl-ic{font-style:normal;font-size:.58em;line-height:1;font-weight:900;margin-left:-.06em}
 .k4card.dxl-good .kpi-value{color:#13804f!important}.k4card.dxl-bad .kpi-value{color:#d43f52!important}
 body.dark-mode .k4card.dxl-good .kpi-value{color:#7dffb3!important}body.dark-mode .k4card.dxl-bad .kpi-value{color:#ffb3bb!important}
 @media (min-width:1100px){html.dk-on:not(.desktop-site-mode) body #overviewPanel>.grid.kpis .k4card.dxl-good .kpi-value{color:#7dffb3!important}html.dk-on:not(.desktop-site-mode) body #overviewPanel>.grid.kpis .k4card.dxl-bad .kpi-value{color:#ffb3bb!important}}
@@ -21963,7 +21963,7 @@ function scardToday(){
 const DXL={on:false,tap:0,rows:[]};
 
 
-const DXL_SHORT={kSpend:'Spend',kConv:'Conv.',kValue:'Value',kRoas:'ROAS'};
+const DXL_SHORT={kSpend:'Spend',kConv:'Conv',kValue:'Value',kRoas:'ROAS'}; 
 function dxlPaint(){const g=document.querySelector('#overviewPanel .grid.kpis');if(g)g.classList.toggle('dxl-on',DXL.on);
  DXL.rows.forEach(([id,done,plan,kind])=>{const e=document.getElementById(id);if(!e)return;const card=e.closest('.k4card'),l=card&&card.querySelector('.kpi-label'),tg=document.getElementById('t'+id.slice(1));
   if(!DXL.on){if(e.dataset.v0!=null){e.innerHTML=e.dataset.v0;delete e.dataset.v0}if(l&&l.dataset.n0!=null){l.firstChild.textContent=l.dataset.n0;delete l.dataset.n0}
