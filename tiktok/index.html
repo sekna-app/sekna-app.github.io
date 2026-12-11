@@ -11415,7 +11415,12 @@ body.dark-mode .mrp-ph{background:#151a22;border-color:#2a313c;color:#9db7ff}
 #overviewPanel:has(>#scdHome.scd-desk)>.grid.kpis{grid-row:2!important}#overviewPanel:has(>#scdHome.scd-desk)>.quick-metrics-strip:not(.st-qm){grid-row:3!important}
 #overviewPanel:has(>#scdHome.scd-desk)>.yoy,#overviewPanel:has(>#scdHome.scd-desk)>.top-projects{grid-row:4!important}
 #overviewPanel .grid.kpis.dxl-on .k4card{box-shadow:0 0 0 2px #e2b874,0 10px 24px rgba(20,40,110,.18)!important}
-.dxl-n{font-variant-numeric:tabular-nums}.k4card.dxl-over .kpi-value{color:#7dffb3!important}.k4card.dxl-bad .kpi-value{color:#ffb3bb!important}
+.dxl-n{font-variant-numeric:tabular-nums;white-space:nowrap;display:inline-flex;align-items:center;gap:.18em}.dxl-ic{font-style:normal;font-size:.5em;line-height:1;opacity:.9}
+.k4card.dxl-good .kpi-value{color:#13804f!important}.k4card.dxl-bad .kpi-value{color:#d43f52!important}
+body.dark-mode .k4card.dxl-good .kpi-value{color:#7dffb3!important}body.dark-mode .k4card.dxl-bad .kpi-value{color:#ffb3bb!important}
+@media (min-width:1100px){html.dk-on:not(.desktop-site-mode) body #overviewPanel>.grid.kpis .k4card.dxl-good .kpi-value{color:#7dffb3!important}html.dk-on:not(.desktop-site-mode) body #overviewPanel>.grid.kpis .k4card.dxl-bad .kpi-value{color:#ffb3bb!important}}
+.k4card .target.dxl-tg:before{content:none!important;display:none!important}
+#overviewPanel .grid.kpis.dxl-on .kpi-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dxl-tg{white-space:nowrap;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 /* v772 the closed button in the owner's pick "Logo orbit": the platform logos stacked */
 .nf-stk{display:flex;align-items:center}.nf-stk .nf-pl{width:24px;height:24px;box-shadow:0 0 0 2px #fff}.nf-stk .nf-pl+.nf-pl{margin-left:-8px}
 .nf-pl{width:18px;height:18px;border-radius:50%;object-fit:contain;background:#fff;flex:none}.nf-pl.all{display:inline-block;background:linear-gradient(135deg,#2c4fb8,#a66cff)}
@@ -22123,15 +22128,21 @@ function scardToday(){
  return null}
 
 const DXL={on:false,tap:0,rows:[]};
+
+
+const DXL_SHORT={kSpend:'Spend',kConv:'Conv.',kValue:'Value',kRoas:'ROAS'};
 function dxlPaint(){const g=document.querySelector('#overviewPanel .grid.kpis');if(g)g.classList.toggle('dxl-on',DXL.on);
- DXL.rows.forEach(([id,done,plan,kind])=>{const e=document.getElementById(id);if(!e)return;const card=e.closest('.k4card'),l=card&&card.querySelector('.kpi-label');
-  if(!DXL.on){if(e.dataset.v0!=null){e.innerHTML=e.dataset.v0;delete e.dataset.v0}if(l&&l.dataset.n0!=null){l.firstChild.textContent=l.dataset.n0;delete l.dataset.n0}if(card)card.classList.remove('dxl-over','dxl-bad');return}
+ DXL.rows.forEach(([id,done,plan,kind])=>{const e=document.getElementById(id);if(!e)return;const card=e.closest('.k4card'),l=card&&card.querySelector('.kpi-label'),tg=document.getElementById('t'+id.slice(1));
+  if(!DXL.on){if(e.dataset.v0!=null){e.innerHTML=e.dataset.v0;delete e.dataset.v0}if(l&&l.dataset.n0!=null){l.firstChild.textContent=l.dataset.n0;delete l.dataset.n0}
+   if(tg&&tg.dataset.t0!=null){tg.innerHTML=tg.dataset.t0;delete tg.dataset.t0;tg.classList.remove('dxl-tg')}if(card)card.classList.remove('dxl-over','dxl-bad','dxl-good');return}
   if(done==null||!plan){return}
-  if(e.dataset.v0==null)e.dataset.v0=e.innerHTML;if(l&&l.dataset.n0==null)l.dataset.n0=l.firstChild.textContent;
-  const d=done-plan,F=v=>kind==='m'?money(Math.abs(v)):kind==='x'?fmt(Math.abs(v),2)+'x':fmt(Math.abs(v),kind==='n'?0:1),over=d>=0,bad=id==='kSpend'?over&&d>0:!over;
-  e.innerHTML=over?`<span class="dxl-n">${id==='kSpend'?'⚠ ':'✓ '}+${F(d)}</span>`:`<span class="dxl-n">${F(d)}</span>`;
-  if(l)l.firstChild.textContent=l.dataset.n0+(over?(id==='kSpend'?' over plan':' over target'):' left');
-  if(card){card.classList.toggle('dxl-over',over&&id!=='kSpend');card.classList.toggle('dxl-bad',id==='kSpend'&&d>0)}})}
+  if(e.dataset.v0==null)e.dataset.v0=e.innerHTML;if(l&&l.dataset.n0==null)l.dataset.n0=l.firstChild.textContent;if(tg&&tg.dataset.t0==null)tg.dataset.t0=tg.innerHTML;
+  const d=done-plan,A=v=>kind==='m'?money(Math.abs(v)):kind==='x'?fmt(Math.abs(v),2)+'x':fmt(Math.abs(v),kind==='n'?0:1),over=d>=0,good=id==='kSpend'?d<=0:over;
+  const word=id==='kSpend'?(over?'over':'under'):(over?'above':'short');
+  e.innerHTML=`<span class="dxl-n"><i class="dxl-ic">${good?'✓':'⚠'}</i>${over?'+':'−'}${A(d)}</span>`;
+  if(l)l.firstChild.textContent=(DXL_SHORT[id]||l.dataset.n0)+' · '+word;
+  if(tg){tg.textContent=A(done)+' of '+A(plan);tg.classList.add('dxl-tg')}
+  if(card){card.classList.toggle('dxl-good',good);card.classList.toggle('dxl-bad',!good);card.classList.remove('dxl-over')}})}
 
 function dxlToggle(){const n=Date.now();if(n-(DXL.last||0)<300)return;DXL.last=n;DXL.on=!DXL.on;dxlPaint();try{getSelection().removeAllRanges()}catch(_){}}
 document.addEventListener('dblclick',e=>{if(e.target.closest&&e.target.closest('#overviewPanel .grid.kpis .k4card'))dxlToggle()});
