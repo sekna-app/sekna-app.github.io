@@ -11253,6 +11253,11 @@ body.dark-mode .mrp-ph{background:#151a22;border-color:#2a313c;color:#9db7ff}
 body.dark-mode .k4card.dxl-good .kpi-value{color:#7dffb3!important}body.dark-mode .k4card.dxl-bad .kpi-value{color:#ffb3bb!important}
 @media (min-width:1100px){html.dk-on:not(.desktop-site-mode) body #overviewPanel>.grid.kpis .k4card.dxl-good .kpi-value{color:#7dffb3!important}html.dk-on:not(.desktop-site-mode) body #overviewPanel>.grid.kpis .k4card.dxl-bad .kpi-value{color:#ffb3bb!important}}
 .k4card .target.dxl-tg:before{content:none!important;display:none!important}
+.dxl-chip{display:inline-block;margin-top:3px;font-size:11px;font-weight:900;border-radius:99px;padding:2px 7px;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.35} /* v839 strip after a double tap */
+.dxl-chip.g{background:#e8f6ee;color:#13804f}.dxl-chip.r{background:#fdecee;color:#d43f52}
+.quick-metric.dxl-q .kx-r{display:none!important}.quick-metric.dxl-q .kx-c:before,.quick-metric.dxl-q .kx-c:after{display:none!important}
+body.dark-mode .dxl-chip.g{background:rgba(31,154,92,.22);color:#7dffb3}body.dark-mode .dxl-chip.r{background:rgba(212,63,82,.22);color:#ffb3bb}
+
 #overviewPanel .grid.kpis.dxl-on .kpi-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dxl-tg{white-space:nowrap;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 /* v772 the closed button in the owner's pick "Logo orbit": the platform logos stacked */
 .nf-stk{display:flex;align-items:center}.nf-stk .nf-pl{width:24px;height:24px;box-shadow:0 0 0 2px #fff}.nf-stk .nf-pl+.nf-pl{margin-left:-8px}
@@ -14444,7 +14449,7 @@ function kdDayHero(ach){
  const cl=v=>v==null||!isFinite(v)?null:Math.max(0,Math.min(1,v));
  const sp=ach.Spend==null||!isFinite(ach.Spend)?null:cl(1-Math.abs(ach.Spend-1)),cv=cl(ach.Conv),va=cl(ach.Value);
  const ok=sp!=null&&va!=null;
- const tA=document.getElementById('topAcc');if(tA){const sc=ok?sp*.4+(cv||0)*.2+va*.4:null;tA.textContent=sc==null?'—':(sc*100).toFixed(1)+'%';tA.className='quick-value '+(sc==null?'':sc>=.9?'acc-good':sc>=.7?'acc-watch':'acc-bad')}
+ const tA=document.getElementById('topAcc');if(tA){const sc=ok?sp*.4+(cv||0)*.2+va*.4:null;tA.textContent=sc==null?'—':(sc*100).toFixed(1)+'%';tA.className='quick-value '+(sc==null?'':sc>=.9?'acc-good':sc>=.7?'acc-watch':'acc-bad');DXL.acc=sc}
  h.querySelector('.kd-s').textContent=ok?((sp*.4+(cv||0)*.2+va*.4)*100).toFixed(1)+'%':'—';
  [['s',sp],['c',cv],['v',va]].forEach(([k,v])=>{const u=h.querySelector('.kd-bars u.'+k);if(u)u.style.width=((v||0)*100).toFixed(1)+'%'});
 }
@@ -14566,6 +14571,7 @@ function drawKpiPlans(d){
  set('topCTR',x.ctr,ly,`<i>LY </i><b>${percent(ly)}</b>`,false,'of last year');
  set('topCPA',x.cpa,dp.cpa,`<i>Plan </i><b>${money(dp.cpa,2)}</b>`,true);
  set('topCVR',x.cvr,dp.cvr,`<i>Plan </i><b>${percent(dp.cvr)}</b>`);
+ DXL.strip=[['topClicks',x.clicks,x.planClicks,'n',0],['topCTR',x.ctr,ly,'p',0],['topCPA',x.cpa,dp.cpa,'m',1],['topCVR',x.cvr,dp.cvr,'p',0]];if(DXL.on)dxlPaint();
 }
 function renderMtd(d){
  const m=d.mtd||{};
@@ -22013,11 +22019,19 @@ function dxlPaint(){const g=document.querySelector('#overviewPanel .grid.kpis');
   e.innerHTML=`<span class="dxl-n"><i class="dxl-ic">${good?'✓':'⚠'}</i>${over?'+':'−'}${A(d)}</span>`;
   if(l)l.firstChild.textContent=(DXL_SHORT[id]||l.dataset.n0)+' · '+word;
   if(tg){tg.textContent=A(done)+' of '+A(plan);tg.classList.add('dxl-tg')}
-  if(card){card.classList.toggle('dxl-good',good);card.classList.toggle('dxl-bad',!good);card.classList.remove('dxl-over')}})}
+  if(card){card.classList.toggle('dxl-good',good);card.classList.toggle('dxl-bad',!good);card.classList.remove('dxl-over')}})
+ // v839 the owner's pick "B · Number and chip" for the strip under the tiles: the number stays, a coloured chip under it shows how far off the plan
+ const strip=(DXL.strip||[]).concat(DXL.acc!=null?[['topAcc',DXL.acc,1,'p',0]]:[]);
+ strip.forEach(([id,a,plan,kind,low])=>{const v=document.getElementById(id),c=document.getElementById(id+'Plan');if(!v||!c)return;const q=v.closest('.quick-metric');
+  // the chip takes the place of the line under the number (the plan line), so it sits where that line was on a phone and a computer
+  if(!DXL.on||a==null||!isFinite(a)||!plan||!isFinite(plan)){if(c.dataset.c0!=null){c.innerHTML=c.dataset.c0;delete c.dataset.c0}if(q)q.classList.remove('dxl-q');return}
+  if(c.dataset.c0==null)c.dataset.c0=c.innerHTML;if(q)q.classList.add('dxl-q');
+  const d=a-plan,good=low?d<=0:d>=0,sg=d<0?'−':'+',t=kind==='p'?sg+fmt(Math.abs(d)*100,1)+' pts':kind==='m'?sg+money(Math.abs(d),2):sg+fmt(Math.abs(d),0);
+  c.innerHTML=`<span class="dxl-chip ${good?'g':'r'}">${good?'✓':'⚠'} ${t}</span>`})}
 // v814 a computer uses the browser's own double click (it follows the mouse setting: Windows waits up to 500 ms); phones keep the double tap
 function dxlToggle(){const n=Date.now();if(n-(DXL.last||0)<300)return;DXL.last=n;DXL.on=!DXL.on;dxlPaint();try{getSelection().removeAllRanges()}catch(_){}}
-document.addEventListener('dblclick',e=>{if(e.target.closest&&e.target.closest('#overviewPanel .grid.kpis .k4card'))dxlToggle()});
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#overviewPanel .grid.kpis .k4card');if(!t||e.pointerType==='mouse')return;const n=Date.now();if(n-DXL.tap<350){DXL.tap=0;dxlToggle()}else DXL.tap=n});
+document.addEventListener('dblclick',e=>{if(e.target.closest&&e.target.closest('#overviewPanel .grid.kpis .k4card,#overviewPanel>.quick-metrics-strip'))dxlToggle()});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#overviewPanel .grid.kpis .k4card,#overviewPanel>.quick-metrics-strip');if(!t||e.pointerType==='mouse')return;const n=Date.now();if(n-DXL.tap<350){DXL.tap=0;dxlToggle()}else DXL.tap=n});
 function scardHome(){const g=document.querySelector('#overviewPanel>.grid.kpis');if(!g)return;let el=document.getElementById('scdHome');
  let t=(()=>{try{return scardToday()}catch(e){return null}})();
  // v836 a season switched Off in Admin › Tools hides its daily card too (not only its loading screen)
