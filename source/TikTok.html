@@ -11248,7 +11248,7 @@ body.dark-mode .mrp-ph{background:#151a22;border-color:#2a313c;color:#9db7ff}
 #overviewPanel:has(>#scdHome.scd-desk)>.grid.kpis{grid-row:2!important}#overviewPanel:has(>#scdHome.scd-desk)>.quick-metrics-strip:not(.st-qm){grid-row:3!important}
 #overviewPanel:has(>#scdHome.scd-desk)>.yoy,#overviewPanel:has(>#scdHome.scd-desk)>.top-projects{grid-row:4!important}
 #overviewPanel .grid.kpis.dxl-on .k4card{box-shadow:0 0 0 2px #e2b874,0 10px 24px rgba(20,40,110,.18)!important}
-.dxl-n{font-variant-numeric:tabular-nums;white-space:nowrap;display:inline-flex;align-items:center;gap:.18em}.dxl-ic{font-style:normal;font-size:.58em;line-height:1;font-weight:900;margin-left:-.06em}
+.dxl-n{font-variant-numeric:tabular-nums;white-space:nowrap;display:inline-flex;align-items:center;gap:.18em}.dxl-ic{font-style:normal;font-size:.58em;line-height:1;font-weight:900;margin-left:.1em}
 .k4card.dxl-good .kpi-value{color:#13804f!important}.k4card.dxl-bad .kpi-value{color:#d43f52!important}
 body.dark-mode .k4card.dxl-good .kpi-value{color:#7dffb3!important}body.dark-mode .k4card.dxl-bad .kpi-value{color:#ffb3bb!important}
 @media (min-width:1100px){html.dk-on:not(.desktop-site-mode) body #overviewPanel>.grid.kpis .k4card.dxl-good .kpi-value{color:#7dffb3!important}html.dk-on:not(.desktop-site-mode) body #overviewPanel>.grid.kpis .k4card.dxl-bad .kpi-value{color:#ffb3bb!important}}
@@ -21978,7 +21978,7 @@ function dxlPaint(){const g=document.querySelector('#overviewPanel .grid.kpis');
   if(e.dataset.v0==null)e.dataset.v0=e.innerHTML;if(l&&l.dataset.n0==null)l.dataset.n0=l.firstChild.textContent;if(tg&&tg.dataset.t0==null)tg.dataset.t0=tg.innerHTML;
   const d=done-plan,A=v=>kind==='m'?money(Math.abs(v)):kind==='x'?fmt(Math.abs(v),2)+'x':fmt(Math.abs(v),kind==='n'?0:1),over=d>=0,good=id==='kSpend'?d<=0:over;
   const word=id==='kSpend'?(over?'over':'under'):(over?'above':'short');
-  e.innerHTML=`<span class="dxl-n"><i class="dxl-ic">${good?'✓':'⚠'}</i>${over?'+':'−'}${A(d)}</span>`;
+  e.innerHTML=`<span class="dxl-n">${over?'+':'−'}${A(d)}<i class="dxl-ic">${good?'✓':'⚠'}</i></span>`; 
   if(l)l.firstChild.textContent=(DXL_SHORT[id]||l.dataset.n0)+' · '+word;
   if(tg){tg.textContent=A(done)+' of '+A(plan);tg.classList.add('dxl-tg')}
   if(card){card.classList.toggle('dxl-good',good);card.classList.toggle('dxl-bad',!good);card.classList.remove('dxl-over')}})
@@ -21989,7 +21989,7 @@ function dxlPaint(){const g=document.querySelector('#overviewPanel .grid.kpis');
   if(!DXL.on||a==null||!isFinite(a)||!plan||!isFinite(plan)){if(c.dataset.c0!=null){c.innerHTML=c.dataset.c0;delete c.dataset.c0}if(q)q.classList.remove('dxl-q');return}
   if(c.dataset.c0==null)c.dataset.c0=c.innerHTML;if(q)q.classList.add('dxl-q');
   const d=a-plan,good=low?d<=0:d>=0,sg=d<0?'−':'+',t=kind==='p'?sg+fmt(Math.abs(d)*100,1)+' pts':kind==='m'?sg+money(Math.abs(d),2):sg+fmt(Math.abs(d),0);
-  c.innerHTML=`<span class="dxl-chip ${good?'g':'r'}">${good?'✓':'⚠'} ${t}</span>`})}
+  c.innerHTML=`<span class="dxl-chip ${good?'g':'r'}">${t} ${good?'✓':'⚠'}</span>`})}
 
 function dxlToggle(){const n=Date.now();if(n-(DXL.last||0)<300)return;DXL.last=n;DXL.on=!DXL.on;dxlPaint();try{getSelection().removeAllRanges()}catch(_){}}
 document.addEventListener('dblclick',e=>{if(e.target.closest&&e.target.closest('#overviewPanel .grid.kpis .k4card,#overviewPanel>.quick-metrics-strip'))dxlToggle()});
